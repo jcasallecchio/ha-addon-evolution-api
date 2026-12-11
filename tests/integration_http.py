@@ -36,7 +36,8 @@ else:
 manager_status, manager_body = request("/manager")
 if manager_status != 200:
     slash_status, _ = request("/manager/")
-    raise SystemExit(f"Manager routes returned HTTP {manager_status} (/manager) and {slash_status} (/manager/)")
+    hint = manager_body.decode("utf-8", "replace")[:300].replace(key, "[redacted]")
+    raise SystemExit(f"Manager routes returned HTTP {manager_status} (/manager) and {slash_status} (/manager/); response={hint!r}")
 assert b"<html" in manager_body.lower() or b"<!doctype" in manager_body.lower(), "Manager response was not HTML"
 
 unauth_status, _ = request("/instance/fetchInstances")
