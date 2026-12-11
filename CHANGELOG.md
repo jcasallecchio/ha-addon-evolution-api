@@ -4,5 +4,7 @@
 
 - Initial packaging for Evolution API v2.3.8.
 - Upstream image pinned by multi-architecture manifest digest.
+- Direct Manager/API integration verified in CI with synthetic MariaDB 11.4.10 and PostgreSQL 16 fixtures.
+- Added a local CORS compatibility proxy plus configurable webhook and WebSocket settings.
 - Automated upstream monitor restricted to the 2.3.x line.
-- Home Assistant OS, Ingress, MariaDB 11.4.10, Redis, restore, and account-based workflows remain unhomologated.
+- HAOS, Ingress, browser QR flow, WebSocket delivery, and complete backup/restore remain unhomologated.

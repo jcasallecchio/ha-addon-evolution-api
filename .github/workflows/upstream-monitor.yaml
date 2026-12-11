@@ -85,8 +85,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           title="Upstream monitor needs investigation"
           issue=$(gh issue list --state open --search "in:title $title" --json number --jq '.[0].number // empty')
-          body="The scheduled upstream check or preparation failed. Review the failed Actions run for sanitized diagnostics. No upstream release was published by this workflow."
-          if [[ -n "$issue" ]]; then gh issue comment "$issue" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
+          body="The scheduled upstream check or preparation failed. Review the [latest Actions run]($RUN_URL) for sanitized diagnostics. No upstream release was published by this workflow."
+          if [[ -n "$issue" ]]; then gh issue edit "$issue" --body "$body"; else gh issue create --title "$title" --body "$body"; fi

@@ -1,24 +1,24 @@
 # Evolution API for Home Assistant
 
+[![CI](https://github.com/jcasallecchio/ha-addon-evolution-api/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/jcasallecchio/ha-addon-evolution-api/actions/workflows/ci.yaml)
+
 Unofficial community packaging of the official [Evolution API](https://github.com/evolution-foundation/evolution-api), including its upstream Manager. Independent from Evolution Foundation and the Home Assistant project.
 
 > This repository is a packaging layer, not a fork. The initial upstream image is pinned to v2.3.8. Automatic upgrades are limited to stable 2.3.x patches/minors after CI; 2.4.0+ is blocked pending owner authorization.
 
 ## Status
 
-Pre-release MVP. Only `amd64` is declared. The upstream image has an arm64 manifest, but this add-on has not been homologated on HAOS arm64. Direct Manager access is provided on port 8080. Ingress is not advertised because it has not been validated against Manager assets, API requests, WebSocket and QR flow. MariaDB 11.4.10 and full HAOS backup/restore are not yet homologated.
+Pre-release MVP. Only `amd64` is declared. The upstream image has an arm64 manifest, but this add-on has not been homologated on HAOS arm64. CI passed the Manager/API, MariaDB 11.4.10, PostgreSQL 16, Redis, migration, `/data` recreation, and graceful-stop checks using synthetic fixtures. HAOS behavior, browser QR flow, WebSocket event delivery, and full backup/restore remain pending. Ingress is disabled.
 
 ## Install
 
 1. In Home Assistant, open **Settings → Add-ons → Add-on Store → ⋮ → Repositories**.
 2. Add `https://github.com/jcasallecchio/ha-addon-evolution-api`.
 3. Install **Evolution API for Home Assistant**.
-4. Configure a long random API key, allowed CORS origins, database connection, and public URL only if one is configured behind HTTPS.
+4. Configure a long random API key, CORS origins, the existing database, and `server_url` to match the URL used to open the Manager. Set up webhooks or WebSocket events if needed.
 5. Start the add-on and use `http://HOME_ASSISTANT_HOST:8080/manager` on a trusted network.
 
-[![Open your Home Assistant instance and show the add-on store](https://my.home-assistant.io/badges/supervisor_addon_store.svg)](https://my.home-assistant.io/redirect/supervisor_addon_store/)
-
-The repository button above opens the store; add this repository manually as listed above.
+[![Add this repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fjcasallecchio%2Fha-addon-evolution-api)
 
 ## Configuration
 
@@ -27,6 +27,8 @@ The database must already exist and use a dedicated, least-privilege user. For M
 `cache_mode: local` uses the upstream in-process cache. `cache_mode: external` enables an existing Redis URI. No Redis server is bundled.
 
 The Manager is served by upstream at `/manager`. A stable URL and direct TCP access are used; the default Supervisor Ingress proxy path is not enabled pending browser-level validation. For public use, configure Apache/Nginx TLS termination and authentication/allowlisting before forwarding to port 8080. Do not expose the API or Manager without explicit network controls.
+
+`websocket_enabled` and `websocket_global_events` enable upstream WebSocket events. Webhooks are opt-in: set `webhook_enabled`, a reachable HTTPS `webhook_url`, and uppercase comma-separated `webhook_events`. Both features are disabled by default. The wrapper's local proxy preserves WebSocket upgrades and handles the upstream v2.3.8 CORS behavior for browser navigation while keeping the configured origin allowlist.
 
 ## API example
 
@@ -50,4 +52,4 @@ Upstream: [Evolution API v2.3.8 release](https://github.com/evolution-foundation
 
 ## Tests and limitations
 
-See [English docs](evolution_api/DOCS.md), [Portuguese docs](README.pt-BR.md), and [changelog](CHANGELOG.md). CI covers static checks, configuration tests, amd64 image build, and synthetic MariaDB/PostgreSQL/Redis integration runs; MariaDB 11.4.10, HAOS ingress, real activation, real WhatsApp accounts and full restore remain unverified.
+See [English docs](evolution_api/DOCS.md), [Portuguese docs](README.pt-BR.md), and [changelog](CHANGELOG.md). CI uses synthetic fixtures only. HAOS, Ingress, browser QR linking, WebSocket event delivery, real accounts, activation, and full restore are not claimed as tested.

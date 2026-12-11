@@ -29,6 +29,11 @@ options:
   cache_mode: local
   redis_uri: ""
   cors_origins: "http://homeassistant.local:8123"
+  websocket_enabled: false
+  websocket_global_events: false
+  webhook_enabled: false
+  webhook_url: ""
+  webhook_events: "QRCODE_UPDATED,MESSAGES_UPSERT,CONNECTION_UPDATE"
   save_instances: true
   save_messages: true
   save_message_updates: true
@@ -49,6 +54,11 @@ schema:
   cache_mode: list(local|external)
   redis_uri: password?
   cors_origins: str
+  websocket_enabled: bool
+  websocket_global_events: bool
+  webhook_enabled: bool
+  webhook_url: str
+  webhook_events: str
   save_instances: bool
   save_messages: bool
   save_message_updates: bool

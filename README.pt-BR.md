@@ -1,22 +1,24 @@
 # Evolution API para Home Assistant
 
+[![CI](https://github.com/jcasallecchio/ha-addon-evolution-api/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/jcasallecchio/ha-addon-evolution-api/actions/workflows/ci.yaml)
+
 Empacotamento comunitário não oficial da [Evolution API oficial](https://github.com/evolution-foundation/evolution-api), incluindo o Manager upstream. Projeto independente, sem vínculo com Evolution Foundation ou Home Assistant.
 
 > Este repositório é uma camada de empacotamento, não um fork. A imagem inicial é fixada na v2.3.8. Atualizações automáticas ficam limitadas à linha estável 2.3.x e dependem do CI; versões 2.4.0 ou superiores ficam bloqueadas até autorização do proprietário.
 
 ## Situação
 
-MVP pré-lançamento. Apenas `amd64` está declarado. A imagem upstream contém manifesto arm64, mas o add-on ainda não foi homologado em HAOS arm64. O Manager é acessado diretamente pela porta 8080. O Ingress não é anunciado porque assets, chamadas à API, WebSocket e QR ainda não foram validados. MariaDB 11.4.10 e backup/restauração no HAOS também aguardam homologação.
+MVP pré-lançamento. Apenas `amd64` está declarado. A imagem upstream contém manifesto arm64, mas o add-on ainda não foi homologado em HAOS arm64. O CI passou pelos testes de Manager/API, MariaDB 11.4.10, PostgreSQL 16, Redis, migrations, recriação de `/data` e encerramento gracioso com dados sintéticos. HAOS, QR em navegador, eventos WebSocket e backup/restauração completos seguem pendentes. Ingress fica desabilitado.
 
 ## Instalação
 
 1. No Home Assistant, abra **Configurações → Complementos → Loja de Complementos → ⋮ → Repositórios**.
 2. Adicione `https://github.com/jcasallecchio/ha-addon-evolution-api`.
 3. Instale **Evolution API for Home Assistant**.
-4. Configure uma chave de API aleatória e forte, as origens CORS permitidas, o banco existente e a URL pública somente se estiver usando proxy HTTPS.
+4. Configure uma chave de API aleatória e forte, as origens CORS, o banco existente e `server_url` igual à URL que usará para abrir o Manager. Habilite webhooks ou WebSocket se precisar.
 5. Inicie o add-on e acesse `http://HOST_DO_HOME_ASSISTANT:8080/manager` em uma rede confiável.
 
-[![Abrir a loja de complementos do Home Assistant](https://my.home-assistant.io/badges/supervisor_addon_store.svg)](https://my.home-assistant.io/redirect/supervisor_addon_store/)
+[![Adicionar este repositório ao Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fjcasallecchio%2Fha-addon-evolution-api)
 
 ## Configuração
 
@@ -25,6 +27,8 @@ O banco precisa existir previamente, com usuário exclusivo e privilégios míni
 `cache_mode: local` usa o cache em processo do upstream. `cache_mode: external` habilita um URI Redis existente. O add-on não inclui servidor Redis.
 
 O Manager upstream fica em `/manager`. O acesso é direto; o proxy Ingress do Supervisor não foi habilitado por falta de validação do caminho base. Para uso remoto, configure TLS e autenticação ou lista de IPs no Apache/Nginx antes de encaminhar para a porta 8080. Não exponha Manager/API sem controles explícitos.
+
+`websocket_enabled` e `websocket_global_events` habilitam eventos WebSocket upstream. Webhooks são opcionais: configure `webhook_enabled`, uma `webhook_url` HTTPS acessível e `webhook_events` com nomes em maiúsculas separados por vírgulas. Ambos ficam desabilitados por padrão. O proxy local preserva upgrades WebSocket e trata o comportamento CORS da v2.3.8 ao abrir o Manager, mantendo a lista de origens configurada.
 
 ## Exemplo de API
 
