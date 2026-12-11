@@ -1,5 +1,5 @@
 #!/bin/bash
-set -euo pipefail
+set -eo pipefail
 OPTIONS=/data/options.json
 [[ -f "$OPTIONS" ]] || { echo "[evolution] Missing Supervisor options at $OPTIONS" >&2; exit 1; }
 node /usr/local/bin/evolution-config.js "$OPTIONS"
