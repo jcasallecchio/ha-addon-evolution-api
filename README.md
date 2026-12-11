@@ -50,4 +50,4 @@ Upstream: [Evolution API v2.3.8 release](https://github.com/evolution-foundation
 
 ## Tests and limitations
 
-See [English docs](evolution_api/DOCS.md), [Portuguese docs](README.pt-BR.md), and [changelog](CHANGELOG.md). CI covers static checks and image build; MariaDB 11.4.10, HAOS ingress, real activation, real WhatsApp accounts and full restore remain unverified.
+See [English docs](evolution_api/DOCS.md), [Portuguese docs](README.pt-BR.md), and [changelog](CHANGELOG.md). CI covers static checks, configuration tests, amd64 image build, and synthetic MariaDB/PostgreSQL/Redis integration runs; MariaDB 11.4.10, HAOS ingress, real activation, real WhatsApp accounts and full restore remain unverified.

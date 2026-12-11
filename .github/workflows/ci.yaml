@@ -34,3 +34,107 @@ jobs:
           platforms: linux/amd64
           push: false
           tags: local/evolution-ha:ci
+  integration:
+    needs: static-and-unit
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [mysql, postgresql]
+        cache: [local, external]
+    services:
+      mariadb:
+        image: mariadb:11.4.10@sha256:3b4dfcc32247eb07adbebec0793afae2a8eafa6860ec523ee56af4d3dec42f7f
+        env:
+          MARIADB_ROOT_PASSWORD: synthetic-root-password
+          MARIADB_DATABASE: evolution_api
+          MARIADB_USER: evolution_user
+          MARIADB_PASSWORD: synthetic-db-password
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+      postgres:
+        image: postgres:16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
+        env:
+          POSTGRES_DB: evolution_api
+          POSTGRES_USER: evolution_user
+          POSTGRES_PASSWORD: synthetic-db-password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd="pg_isready -U evolution_user -d evolution_api"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+      redis:
+        image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    env:
+      API_KEY: synthetic-ci-api-key-never-use-outside-ci
+      DB_HOST: host.docker.internal
+      REDIS_URI: redis://host.docker.internal:6379/6
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Build pinned upstream wrapper image
+        run: docker build -t evolution-ha:ci ./evolution_api
+      - name: Create Supervisor options and isolated data
+        env:
+          DATABASE_PROVIDER: ${{ matrix.database }}
+          CACHE_MODE: ${{ matrix.cache }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/evolution-data"
+          python - <<'PY'
+          import json, os, pathlib
+          provider=os.environ['DATABASE_PROVIDER']
+          options={
+            'api_key':os.environ['API_KEY'], 'server_url':'http://127.0.0.1:8080',
+            'database_provider':provider, 'database_host':os.environ['DB_HOST'],
+            'database_port':3306 if provider=='mysql' else 5432,
+            'database_name':'evolution_api', 'database_user':'evolution_user',
+            'database_password':'synthetic-db-password',
+            'cache_mode':os.environ['CACHE_MODE'], 'redis_uri':os.environ['REDIS_URI'] if os.environ['CACHE_MODE']=='external' else '',
+            'cors_origins':'http://127.0.0.1:8123', 'save_instances':True,
+            'save_messages':True, 'save_message_updates':True, 'save_contacts':True,
+            'save_chats':True, 'save_historic':True, 'log_level':'ERROR,WARN,INFO,LOG','timezone':'UTC'
+          }
+          pathlib.Path(os.environ['RUNNER_TEMP'],'evolution-data','options.json').write_text(json.dumps(options))
+          PY
+      - name: Start container and test Manager and API authentication
+        run: |
+          docker run -d --name evolution-ci -p 8080:8080 \
+            --add-host=host.docker.internal:host-gateway \
+            -v "$RUNNER_TEMP/evolution-data:/data" evolution-ha:ci
+          API_URL=http://127.0.0.1:8080 API_KEY="$API_KEY" python tests/integration_http.py
+      - name: Check session directory persistence and graceful stop
+        run: |
+          mkdir -p "$RUNNER_TEMP/evolution-data/instances"
+          printf 'synthetic-session-marker\n' > "$RUNNER_TEMP/evolution-data/instances/ci-marker"
+          docker stop --time 20 evolution-ci
+          docker inspect evolution-ci --format '{{.State.Status}} {{.State.ExitCode}}'
+          test "$(cat "$RUNNER_TEMP/evolution-data/instances/ci-marker")" = synthetic-session-marker
+          docker rm evolution-ci
+          docker run -d --name evolution-ci-recreated -p 8081:8080 \
+            --add-host=host.docker.internal:host-gateway \
+            -v "$RUNNER_TEMP/evolution-data:/data" evolution-ha:ci
+          test -f "$RUNNER_TEMP/evolution-data/instances/ci-marker"
+          docker stop --time 20 evolution-ci-recreated
+          docker rm evolution-ci-recreated
+      - name: Show failure logs
+        if: failure()
+        run: docker logs evolution-ci 2>&1 | tail -n 120 || true
+  report-failure:
+    if: failure()
+    needs: [static-and-unit, integration, build-amd64]
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Create or update one quality-gate issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          title="Quality gates need investigation"
+          issue=$(gh issue list --state open --search "in:title $title" --json number --jq '.[0].number // empty')
+          body="A repository quality gate failed. Review the failed Actions run for details. Logs should contain only synthetic fixtures; do not paste credentials, QR codes, or personal data into public issues."
+          if [[ -n "$issue" ]]; then gh issue comment "$issue" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
