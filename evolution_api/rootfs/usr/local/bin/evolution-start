@@ -1,0 +1,19 @@
+#!/bin/bash
+set -euo pipefail
+OPTIONS=/data/options.json
+[[ -f "$OPTIONS" ]] || { echo "[evolution] Missing Supervisor options at $OPTIONS" >&2; exit 1; }
+node /usr/local/bin/evolution-config.js "$OPTIONS"
+mkdir -p /data/instances
+if [[ -e /evolution/instances && ! -L /evolution/instances ]]; then
+  cp -an /evolution/instances/. /data/instances/
+  rm -rf /evolution/instances
+fi
+ln -sfn /data/instances /evolution/instances
+while IFS='=' read -r key encoded; do
+  [[ "$key" =~ ^[A-Z][A-Z0-9_]*$ ]] || { echo "[evolution] Invalid generated environment key" >&2; exit 1; }
+  value="$(printf '%s' "$encoded" | base64 -d)"
+  printf -v "$key" '%s' "$value"
+  export "$key"
+done < /data/evolution.env
+cd /evolution
+exec /bin/bash -c '. ./Docker/scripts/deploy_database.sh && exec npm run start:prod'

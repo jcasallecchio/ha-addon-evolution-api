@@ -1,0 +1,59 @@
+name: Evolution API for Home Assistant
+version: 0.1.0
+slug: evolution_api
+description: Unofficial community packaging of Evolution API v2.3.8 and its Manager.
+image: ghcr.io/jcasallecchio/ha-addon-evolution-api-{arch}
+url: https://github.com/jcasallecchio/ha-addon-evolution-api
+arch:
+  - amd64
+startup: application
+boot: auto
+init: false
+watchdog: tcp://[HOST]:8080
+
+ports:
+  8080/tcp: 8080
+ports_description:
+  8080/tcp: Evolution API and Manager (protect with a trusted network or HTTPS reverse proxy)
+webui: http://[HOST]:[PORT:8080]/manager
+map: []
+options:
+  api_key: ""
+  server_url: "http://homeassistant.local:8080"
+  database_provider: mysql
+  database_host: ""
+  database_port: 3306
+  database_name: evolution_api
+  database_user: evolution_api
+  database_password: ""
+  cache_mode: local
+  redis_uri: ""
+  cors_origins: "http://homeassistant.local:8123"
+  save_instances: true
+  save_messages: true
+  save_message_updates: true
+  save_contacts: true
+  save_chats: true
+  save_historic: true
+  log_level: "ERROR,WARN,INFO,LOG"
+  timezone: America/Sao_Paulo
+schema:
+  api_key: password
+  server_url: str
+  database_provider: list(mysql|postgresql)
+  database_host: str
+  database_port: port
+  database_name: str
+  database_user: str
+  database_password: password
+  cache_mode: list(local|external)
+  redis_uri: password?
+  cors_origins: str
+  save_instances: bool
+  save_messages: bool
+  save_message_updates: bool
+  save_contacts: bool
+  save_chats: bool
+  save_historic: bool
+  log_level: str
+  timezone: str

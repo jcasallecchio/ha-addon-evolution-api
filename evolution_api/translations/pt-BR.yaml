@@ -1,0 +1,29 @@
+configuration:
+  api_key:
+    name: Chave de API
+    description: Chave obrigatória para autenticação da API upstream.
+  server_url:
+    name: URL pública do serviço
+    description: Origem externa usada em callbacks e links. Prefira HTTPS atrás de proxy reverso.
+  database_provider:
+    name: Provedor do banco
+    description: Use mysql para MySQL/MariaDB ou postgresql para PostgreSQL.
+  database_host:
+    name: Host do banco
+  database_port:
+    name: Porta do banco
+  database_name:
+    name: Nome do banco
+  database_user:
+    name: Usuário do banco
+  database_password:
+    name: Senha do banco
+  cache_mode:
+    name: Modo de cache
+  redis_uri:
+    name: URI Redis externo
+  timezone:
+    name: Fuso horário
+  cors_origins:
+    name: CORS origins
+    description: Origens de navegador permitidas no CORS upstream, separadas por vírgulas.

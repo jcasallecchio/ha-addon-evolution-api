@@ -1,0 +1,78 @@
+name: Upstream monitor
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+concurrency:
+  group: upstream-monitor
+  cancel-in-progress: false
+jobs:
+  inspect-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check stable upstream version
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          release=$(curl -fsSL https://api.github.com/repos/evolution-foundation/evolution-api/releases/latest)
+          tag=$(jq -r '.tag_name' <<< "$release")
+          [[ $(jq -r '.draft' <<< "$release") == false ]]
+          [[ $(jq -r '.prerelease' <<< "$release") == false ]]
+          version=${tag#v}
+          python - "$version" <<'PY'
+          import re,sys
+          assert re.fullmatch(r"\d+\.\d+\.\d+", sys.argv[1]), "non-stable semantic version"
+          PY
+          current=$(jq -r '.version' upstream.lock)
+          if [[ "$version" == "$current" ]]; then echo "No upstream change"; exit 0; fi
+          if [[ "$version" != 2.3.* ]]; then
+            title="Upstream $tag is blocked by the 2.3.x policy"
+            if ! gh issue list --state open --search "in:title $title" --json number --jq 'length' | grep -qv '^0$'; then
+              gh issue create --title "$title" --body "A stable upstream release is available: $(jq -r '.html_url' <<< "$release"). Automatic updates remain blocked because this project is pinned to 2.3.x by owner policy. Review activation, licensing, migrations, dependencies and compatibility before authorizing an upgrade."
+            fi
+            exit 0
+          fi
+          test "$(printf '%s\n' "$current" "$version" | sort -V | tail -n1)" = "$version"
+          image_tag="v$version"
+          token=$(curl -fsSL 'https://auth.docker.io/token?service=registry.docker.io&scope=repository:evoapicloud/evolution-api:pull' | jq -r .token)
+          accept='application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json'
+          manifest=$(curl -fsS -H "Authorization: Bearer $token" -H "Accept: $accept" "https://registry-1.docker.io/v2/evoapicloud/evolution-api/manifests/$image_tag")
+          grep -q '"architecture":"amd64"' <<< "$(jq -c '.manifests[].platform' <<< "$manifest")"
+          digest=$(curl -fsSI -H "Authorization: Bearer $token" -H "Accept: $accept" "https://registry-1.docker.io/v2/evoapicloud/evolution-api/manifests/$image_tag" | awk 'BEGIN{IGNORECASE=1}/Docker-Content-Digest/{gsub("\r", "", $2); print $2}')
+          [[ "$digest" == sha256:* ]]
+          branch="automation/upstream-$version"
+          git checkout -B "$branch"
+          jq --arg v "$version" --arg tag "$image_tag" --arg digest "$digest" --arg url "$(jq -r '.html_url' <<< "$release")" '.version=$v | .image=("evoapicloud/evolution-api:"+$tag) | .image_index_digest=$digest | .release_url=$url' upstream.lock > /tmp/lock.json
+          mv /tmp/lock.json upstream.lock
+          sed -i "s/version: [0-9.]*/version: $version/" evolution_api/config.yaml
+          sed -i "s/v2\.3\.8/v$version/g; s/sha256:[0-9a-f]\{64\}/$digest/g" evolution_api/build.yaml evolution_api/Dockerfile
+          sed -i "s/v2\.3\.8/v$version/g" README.md README.pt-BR.md
+          printf '\n## %s\n\nUpstream release: %s\n' "$version" "$(jq -r '.html_url' <<< "$release")" >> CHANGELOG.md
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add upstream.lock evolution_api/config.yaml evolution_api/build.yaml evolution_api/Dockerfile README.md README.pt-BR.md CHANGELOG.md
+          git commit -m "chore: update Evolution API to $version" || exit 0
+          git push --force-with-lease origin "$branch"
+          gh pr create --title "Update Evolution API to $version" --body "Automated upstream update. Review release changes and CI. Major/compatibility/license/activation changes require manual review; this workflow does not auto-merge." --base main --head "$branch" || true
+
+  report-failure:
+    if: failure()
+    needs: inspect-release
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update a sanitized blocker issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          title="Upstream monitor needs investigation"
+          issue=$(gh issue list --state open --search "in:title $title" --json number --jq '.[0].number // empty')
+          body="The scheduled upstream check or preparation failed. Review the failed Actions run for sanitized diagnostics. No upstream release was published by this workflow."
+          if [[ -n "$issue" ]]; then gh issue comment "$issue" --body "$body"; else gh issue create --title "$title" --body "$body"; fi

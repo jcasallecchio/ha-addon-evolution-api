@@ -1,0 +1,5 @@
+This repository packages the upstream Evolution API. It is an independent, unofficial community project and is not affiliated with or endorsed by Evolution Foundation or Home Assistant.
+
+Evolution API upstream source: https://github.com/evolution-foundation/evolution-api
+Upstream release packaged: v2.3.8
+Upstream license: Apache License 2.0 with additional conditions; see the upstream LICENSE and preserve its Manager logo/copyright and usage notification requirements. This repository does not alter or bypass upstream activation or licensing behavior.

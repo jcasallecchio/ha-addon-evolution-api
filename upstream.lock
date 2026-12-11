@@ -1,0 +1,14 @@
+{
+  "upstream": "evolution-foundation/evolution-api",
+  "version": "2.3.8",
+  "release_url": "https://github.com/evolution-foundation/evolution-api/releases/tag/v2.3.8",
+  "image": "evoapicloud/evolution-api:v2.3.8",
+  "image_index_digest": "sha256:b2712c06caf333c7a7ade3bbbdd25f70c32abb74537ec75f786c24c99675deb3",
+  "platforms": {
+    "linux/amd64": "sha256:1ad187a09dd14c8d6ee78fa79f0ed769f9941c2b560b4263747c8e1bd8204c43",
+    "linux/arm64": "sha256:b5a0b463228b47ad2ec2cd9d88a63cbb72699a490e9fd8f3af240062ca99dc1a"
+  },
+  "packaging_version": "0.1.0",
+  "supported_ha_architectures": ["amd64"],
+  "note": "arm64 image exists upstream but is not included until Home Assistant OS homologation."
+}

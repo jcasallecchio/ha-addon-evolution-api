@@ -1,0 +1,29 @@
+configuration:
+  api_key:
+    name: API key
+    description: Required key used by the upstream API authentication.
+  server_url:
+    name: Public server URL
+    description: External origin used in callbacks and links. Prefer HTTPS behind a reverse proxy.
+  database_provider:
+    name: Database provider
+    description: Use mysql for MySQL/MariaDB or postgresql for PostgreSQL.
+  database_host:
+    name: Database host
+  database_port:
+    name: Database port
+  database_name:
+    name: Database name
+  database_user:
+    name: Database user
+  database_password:
+    name: Database password
+  cache_mode:
+    name: Cache mode
+  redis_uri:
+    name: External Redis URI
+  timezone:
+    name: Time zone
+  cors_origins:
+    name: CORS origins
+    description: Allowed browser origins for upstream CORS (comma separated).
