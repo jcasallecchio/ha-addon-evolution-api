@@ -8,6 +8,7 @@ const appRoot = process.env.EVOLUTION_APP_ROOT || '/evolution';
 const packageFile = path.join(appRoot, 'package.json');
 const lockFile = path.join(appRoot, 'package-lock.json');
 const overrides = {
+  'cross-spawn': '7.1.0',
   'fast-xml-parser@5.2.5': '5.3.5',
   minio: { 'fast-xml-parser': '4.5.4' },
   'protobufjs@^7.2.4': '7.5.5',
@@ -52,6 +53,10 @@ const expected = {
     version: '2.0.8',
     integrity: 'sha512-5nnx0yGyVUcY6t9RnWcARWtwT9F1D8O9rt08htPvnd49W1IgZtmLkhu9WfMzQj1cFxjHIO6connUNVW5k7AVyQ==',
   },
+  'cross-spawn': {
+    version: '7.1.0',
+    integrity: 'sha512-/PHUIV1x/hZLpJN8KmyV2aYkT8pll4RjQ59TmhwkL/9B4HdOtlBQ2pos6iB2cfVRzpGHk3HXlRa8sdVYrPjIYw==',
+  },
 };
 
 function readJson(file) {
@@ -89,6 +94,7 @@ if (action === 'apply') {
     }
     const vulnerableVersions = {
       baileys: ['7.0.0-rc.9'],
+      'cross-spawn': ['7.0.6'],
       'fast-xml-parser': major === '4' ? ['4.5.3'] : ['5.2.5'],
       protobufjs: major === '6' ? ['6.8.8'] : ['7.5.4'],
       'proxy-addr': ['2.0.7'],
@@ -97,6 +103,20 @@ if (action === 'apply') {
       fail(`${selector} still contains a known vulnerable package version.`);
     }
   }
+} else if (action === 'verify-runtime') {
+  const statusHandler = path.join(appRoot, 'node_modules/baileys/lib/Socket/messages-recv.js');
+  if (!fs.existsSync(statusHandler)) fail('The patched Baileys receive handler is missing after npm prune.');
+  const source = fs.readFileSync(statusHandler, 'utf8');
+  if (!source.includes("['status', handleStatus]") || !source.includes("ws.on('CB:status'")) {
+    fail('The v2.3.8 status-stanza handler was lost when applying the patched Baileys version.');
+  }
+  for (const packagePath of [
+    'node_modules/tsx/node_modules/@esbuild/linux-x64',
+  ]) {
+    if (fs.existsSync(path.join(appRoot, packagePath))) {
+      fail(`Development-only package remains in the runtime image: ${packagePath}.`);
+    }
+  }
 } else {
-  fail('Usage: evolution-security-dependencies.js apply|verify');
+  fail('Usage: evolution-security-dependencies.js apply|verify|verify-runtime');
 }

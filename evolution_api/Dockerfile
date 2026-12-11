@@ -11,11 +11,7 @@ RUN apk add --no-cache --upgrade ffmpeg=8.1.4-r0 \
     && npm install --strict-allow-scripts --no-audit --no-fund \
     && node /usr/local/bin/evolution-security-dependencies.js verify \
     && npm prune --omit=dev --ignore-scripts --no-audit --no-fund \
-    && grep -q "\['status', handleStatus\]" /evolution/node_modules/baileys/lib/Socket/messages-recv.js \
-    && grep -q "ws.on('CB:status'" /evolution/node_modules/baileys/lib/Socket/messages-recv.js \
-    && test ! -e /evolution/node_modules/cross-spawn \
-    && test ! -e /evolution/node_modules/tsx \
-    && test ! -e /evolution/node_modules/tsx/node_modules/@esbuild/linux-x64 \
+    && node /usr/local/bin/evolution-security-dependencies.js verify-runtime \
     && rm -f /tmp/baileys-7.0.0-rc12.patch \
     && npm cache clean --force
 COPY rootfs/usr/local/bin/evolution-config.js /usr/local/bin/evolution-config.js

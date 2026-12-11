@@ -18,6 +18,7 @@ class SecurityOverrideTests(unittest.TestCase):
             "node_modules/protobufjs": ("7.5.5", "sha512-3wY1AxV+VBNW8Yypfd1yQY9pXnqTAN+KwQxL8iYm3/BjKYMNg4i0owhEe26PWDOMaIrzeeF98Lqd5NGz4omiIg=="),
             "node_modules/libsignal/node_modules/protobufjs": ("6.11.6", "sha512-k8BHqgPBOtrlougZZqF2uUk5Z7bN8f0wj+3e8M3hvtSv0NBAz4VBy5f6R5Nxq/l+i7mRFTgNZb2trxqTpHNY/A=="),
             "node_modules/proxy-addr": ("2.0.8", "sha512-5nnx0yGyVUcY6t9RnWcARWtwT9F1D8O9rt08htPvnd49W1IgZtmLkhu9WfMzQj1cFxjHIO6connUNVW5k7AVyQ=="),
+            "node_modules/cross-spawn": ("7.1.0", "sha512-/PHUIV1x/hZLpJN8KmyV2aYkT8pll4RjQ59TmhwkL/9B4HdOtlBQ2pos6iB2cfVRzpGHk3HXlRa8sdVYrPjIYw=="),
         }
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

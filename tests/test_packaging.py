@@ -25,7 +25,7 @@ class PackagingTests(unittest.TestCase):
         self.assertEqual(lock["security_overrides"]["baileys"]["version"], "7.0.0-rc12")
         self.assertEqual(lock["security_overrides"]["ffmpeg"], "8.1.4-r0")
         self.assertTrue(lock["security_overrides"]["npm_install_scripts"]["strict"])
-        for version in ("4.5.4", "5.3.5", "6.11.6", "7.5.5", "2.0.8"):
+        for version in ("4.5.4", "5.3.5", "6.11.6", "7.5.5", "2.0.8", "7.1.0"):
             self.assertIn(version, dependency_script)
         self.assertIn("npm prune --omit=dev", dockerfile)
         self.assertIn("--strict-allow-scripts", dockerfile)
