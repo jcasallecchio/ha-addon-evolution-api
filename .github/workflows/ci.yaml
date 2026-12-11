@@ -113,7 +113,7 @@ jobs:
             sleep 1
           done
           docker exec evolution-ci sh -c "printf 'synthetic-session-marker\\n' > /data/instances/ci-marker"
-          docker stop --time 20 evolution-ci
+          docker stop --timeout 20 evolution-ci
           test "$(docker inspect evolution-ci --format '{{.State.ExitCode}}')" = 0
           docker rm evolution-ci
           docker run -d --name evolution-ci-recreated -p 8081:8080 \
@@ -124,7 +124,8 @@ jobs:
             sleep 1
           done
           docker exec evolution-ci-recreated sh -c 'test "$(cat /data/instances/ci-marker)" = synthetic-session-marker'
-          docker stop --time 20 evolution-ci-recreated
+          API_URL=http://127.0.0.1:8081 API_KEY="$API_KEY" python tests/integration_http.py
+          docker stop --timeout 20 evolution-ci-recreated
           test "$(docker inspect evolution-ci-recreated --format '{{.State.ExitCode}}')" = 0
           docker rm evolution-ci-recreated
       - name: Show failure logs
