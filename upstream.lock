@@ -39,7 +39,25 @@
       "integrity": "sha512-5nnx0yGyVUcY6t9RnWcARWtwT9F1D8O9rt08htPvnd49W1IgZtmLkhu9WfMzQj1cFxjHIO6connUNVW5k7AVyQ=="
     },
     "ffmpeg": "8.1.4-r0",
-    "exclude_development_dependencies": true
+    "exclude_development_dependencies": true,
+    "npm_install_scripts": {
+      "allowed": [
+        "@ffmpeg-installer/linux-x64@4.1.0",
+        "@prisma/client@6.19.0",
+        "@prisma/engines@6.19.0",
+        "baileys@7.0.0-rc12",
+        "prisma@6.19.0",
+        "protobufjs@6.11.6",
+        "protobufjs@7.5.5",
+        "sharp@0.34.5"
+      ],
+      "denied": [
+        "@scarf/scarf@1.4.0",
+        "esbuild@0.25.12",
+        "esbuild@0.27.0"
+      ],
+      "strict": true
+    }
   },
   "packaging_version": "0.1.0",
   "supported_ha_architectures": ["amd64"],

@@ -8,7 +8,7 @@ RUN apk add --no-cache --upgrade ffmpeg=8.1.4-r0 \
     && cp /tmp/baileys-7.0.0-rc12.patch /evolution/patches/baileys+7.0.0-rc12.patch \
     && cd /evolution \
     && node /usr/local/bin/evolution-security-dependencies.js apply \
-    && npm install --no-audit --no-fund \
+    && npm install --strict-allow-scripts --no-audit --no-fund \
     && node /usr/local/bin/evolution-security-dependencies.js verify \
     && npm prune --omit=dev --ignore-scripts --no-audit --no-fund \
     && grep -q "\['status', handleStatus\]" /evolution/node_modules/baileys/lib/Socket/messages-recv.js \

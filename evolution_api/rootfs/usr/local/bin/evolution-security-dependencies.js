@@ -14,28 +14,41 @@ const overrides = {
   libsignal: { protobufjs: '6.11.6' },
   express: { 'proxy-addr': '2.0.8' },
 };
+const allowScripts = {
+  '@ffmpeg-installer/linux-x64@4.1.0': true,
+  '@prisma/client@6.19.0': true,
+  '@prisma/engines@6.19.0': true,
+  '@scarf/scarf@1.4.0': false,
+  'baileys@7.0.0-rc12': true,
+  'esbuild@0.25.12': false,
+  'esbuild@0.27.0': false,
+  'prisma@6.19.0': true,
+  'protobufjs@6.11.6': true,
+  'protobufjs@7.5.5': true,
+  'sharp@0.34.5': true,
+};
 const expected = {
-  'node_modules/baileys': {
+  baileys: {
     version: '7.0.0-rc12',
     integrity: 'sha512-kttfToIBUKJb5hn57GspFbtlGaOp8wwhij7F8JRtduIL6vIODL5ze7XnsQKT73QwgFOGdJYXAT01x6rz9NNijg==',
   },
-  'node_modules/fast-xml-parser': {
+  'fast-xml-parser@5': {
     version: '5.3.5',
     integrity: 'sha512-JeaA2Vm9ffQKp9VjvfzObuMCjUYAp5WDYhRYL5LrBPY/jUDlUtOvDfot0vKSkB9tuX885BDHjtw4fZadD95wnA==',
   },
-  'node_modules/minio/node_modules/fast-xml-parser': {
+  'fast-xml-parser@4': {
     version: '4.5.4',
     integrity: 'sha512-jE8ugADnYOBsu1uaoayVl1tVKAMNOXyjwvv2U6udEA2ORBhDooJDWoGxTkhd4Qn4yh59JVVt/pKXtjPwx9OguQ==',
   },
-  'node_modules/protobufjs': {
+  'protobufjs@7': {
     version: '7.5.5',
     integrity: 'sha512-3wY1AxV+VBNW8Yypfd1yQY9pXnqTAN+KwQxL8iYm3/BjKYMNg4i0owhEe26PWDOMaIrzeeF98Lqd5NGz4omiIg==',
   },
-  'node_modules/libsignal/node_modules/protobufjs': {
+  'protobufjs@6': {
     version: '6.11.6',
     integrity: 'sha512-k8BHqgPBOtrlougZZqF2uUk5Z7bN8f0wj+3e8M3hvtSv0NBAz4VBy5f6R5Nxq/l+i7mRFTgNZb2trxqTpHNY/A==',
   },
-  'node_modules/proxy-addr': {
+  'proxy-addr': {
     version: '2.0.8',
     integrity: 'sha512-5nnx0yGyVUcY6t9RnWcARWtwT9F1D8O9rt08htPvnd49W1IgZtmLkhu9WfMzQj1cFxjHIO6connUNVW5k7AVyQ==',
   },
@@ -58,16 +71,30 @@ if (action === 'apply') {
   }
   manifest.dependencies.baileys = '7.0.0-rc12';
   manifest.overrides = { ...manifest.overrides, ...overrides };
+  manifest.allowScripts = { ...manifest.allowScripts, ...allowScripts };
   fs.writeFileSync(packageFile, `${JSON.stringify(manifest, null, 2)}\n`);
 } else if (action === 'verify') {
   const lock = readJson(lockFile);
   if (lock.packages?.['']?.version !== '2.3.8') {
     fail('The generated lockfile no longer targets Evolution API v2.3.8.');
   }
-  for (const [name, target] of Object.entries(expected)) {
-    const resolved = lock.packages?.[name];
-    if (resolved?.version !== target.version || resolved?.integrity !== target.integrity) {
-      fail(`${name} must resolve to the pinned ${target.version} package integrity.`);
+  for (const [selector, target] of Object.entries(expected)) {
+    const [name, major] = selector.split('@');
+    const packages = Object.entries(lock.packages || {}).filter(([location]) =>
+      location === `node_modules/${name}` || location.endsWith(`/node_modules/${name}`),
+    );
+    if (!packages.some(([, resolved]) => resolved.version === target.version && resolved.integrity === target.integrity)) {
+      const found = packages.map(([location, resolved]) => `${location}=${resolved.version || 'unknown'}`).join(', ') || 'missing';
+      fail(`${selector} must resolve to pinned ${target.version} with the expected integrity; found ${found}.`);
+    }
+    const vulnerableVersions = {
+      baileys: ['7.0.0-rc.9'],
+      'fast-xml-parser': major === '4' ? ['4.5.3'] : ['5.2.5'],
+      protobufjs: major === '6' ? ['6.8.8'] : ['7.5.4'],
+      'proxy-addr': ['2.0.7'],
+    }[name] || [];
+    if (packages.some(([, resolved]) => vulnerableVersions.includes(resolved.version))) {
+      fail(`${selector} still contains a known vulnerable package version.`);
     }
   }
 } else {

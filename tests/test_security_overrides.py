@@ -28,6 +28,8 @@ class SecurityOverrideTests(unittest.TestCase):
             updated = json.loads((root / "package.json").read_text())
             self.assertEqual(updated["dependencies"]["baileys"], "7.0.0-rc12")
             self.assertEqual(updated["overrides"]["libsignal"]["protobufjs"], "6.11.6")
+            self.assertIs(updated["allowScripts"]["baileys@7.0.0-rc12"], True)
+            self.assertIs(updated["allowScripts"]["@scarf/scarf@1.4.0"], False)
             lock = {"packages": {"": {"version": "2.3.8"}}}
             for path, (version, integrity) in expected.items():
                 lock["packages"][path] = {"version": version, "integrity": integrity}
