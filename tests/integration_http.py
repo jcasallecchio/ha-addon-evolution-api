@@ -25,7 +25,7 @@ while time.time() < end:
     try:
         status, body = request("/")
         last_probe = f"HTTP {status}; response bytes={len(body)}"
-        if status < 600:
+        if status < 600 and status != 502:
             break
     except Exception as exc:
         last_probe = type(exc).__name__

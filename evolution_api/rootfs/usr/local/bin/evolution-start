@@ -16,4 +16,5 @@ while IFS=':' read -r key encoded; do
   export "$key"
 done < /data/evolution.env
 cd /evolution
-exec /bin/bash -c '. ./Docker/scripts/deploy_database.sh && exec npm run start:prod'
+. ./Docker/scripts/deploy_database.sh
+exec node /usr/local/bin/evolution-proxy.js

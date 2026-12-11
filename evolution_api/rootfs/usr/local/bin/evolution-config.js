@@ -6,6 +6,7 @@ const required = ['api_key','server_url','database_host','database_name','databa
 for (const key of required) if (typeof options[key] !== 'string' || !options[key].trim()) throw new Error(`Required option is missing: ${key}`);
 if (!Number.isInteger(Number(options.database_port)) || Number(options.database_port) < 1 || Number(options.database_port) > 65535) throw new Error('database_port must be between 1 and 65535');
 if (!/^https?:\/\//.test(options.server_url)) throw new Error('server_url must begin with http:// or https://');
+const serviceOrigin = new URL(options.server_url).origin;
 if (/[\s/?#@]/.test(options.database_host)) throw new Error('database_host must be a hostname or IP address without a port or URL characters');
 const databaseHost = options.database_host.includes(':') && !options.database_host.startsWith('[') ? `[${options.database_host}]` : options.database_host;
 if (!['mysql','postgresql'].includes(options.database_provider)) throw new Error('database_provider must be mysql or postgresql');
@@ -26,8 +27,8 @@ const env = {
   CACHE_REDIS_URI: options.cache_mode === 'external' ? options.redis_uri : '',
   CACHE_LOCAL_ENABLED: String(options.cache_mode === 'local'),
   LOG_LEVEL: options.log_level || 'ERROR,WARN,INFO,LOG', TZ: options.timezone || 'UTC',
-  DOCKER_ENV: 'true', SERVER_TYPE: 'http', SERVER_PORT: '8080',
-  CORS_ORIGIN: options.cors_origins || 'http://homeassistant.local:8123',
+  DOCKER_ENV: 'true', SERVER_TYPE: 'http', SERVER_PORT: '8081',
+  CORS_ORIGIN: [...new Set([serviceOrigin, ...(options.cors_origins || 'http://homeassistant.local:8123').split(',').map(origin => origin.trim()).filter(Boolean)])].join(','),
   CORS_CREDENTIALS: 'false',
 };
 for (const [key, value] of Object.entries(env)) process.env[key] = value;
