@@ -134,11 +134,12 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           title="Quality gates need investigation"
           issue=$(gh issue list --state open --search "in:title $title" --json number --jq '.[0].number // empty')
-          body="A repository quality gate failed. Review the failed Actions run for details. Logs should contain only synthetic fixtures; do not paste credentials, QR codes, or personal data into public issues."
-          if [[ -n "$issue" ]]; then gh issue comment "$issue" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
+          body="A repository quality gate failed. Review the [latest Actions run]($RUN_URL) for details. Logs should contain only synthetic fixtures; do not paste credentials, QR codes, or personal data into public issues."
+          if [[ -n "$issue" ]]; then gh issue edit "$issue" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
   close-resolved-quality-issue:
     if: success()
     needs: [static-and-unit, integration, build-amd64]
