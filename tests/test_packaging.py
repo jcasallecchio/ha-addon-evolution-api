@@ -18,6 +18,18 @@ class PackagingTests(unittest.TestCase):
         self.assertTrue(lock["image_index_digest"].startswith("sha256:"))
         self.assertNotIn("latest", lock["image"])
 
+    def test_security_overrides_are_pinned_and_keep_status_patch(self):
+        lock = json.loads((ROOT / "upstream.lock").read_text())
+        dockerfile = (ROOT / "evolution_api/Dockerfile").read_text()
+        dependency_script = (ROOT / "evolution_api/rootfs/usr/local/bin/evolution-security-dependencies.js").read_text()
+        self.assertEqual(lock["security_overrides"]["baileys"]["version"], "7.0.0-rc12")
+        self.assertEqual(lock["security_overrides"]["ffmpeg"], "8.1.4-r0")
+        for version in ("4.5.4", "5.3.5", "6.11.6", "7.5.5", "2.0.8"):
+            self.assertIn(version, dependency_script)
+        self.assertIn("npm prune --omit=dev", dockerfile)
+        self.assertIn("CB:status", (ROOT / "evolution_api/security-overrides/baileys-7.0.0-rc12.patch").read_text())
+        self.assertIn("baileys-7.0.0-rc12.patch", dockerfile)
+
     def test_supervisor_options_map_and_escape(self):
         opts = {"api_key":"synthetic-test-key", "server_url":"https://example.invalid", "database_provider":"mysql", "database_host":"db", "database_port":3306, "database_name":"evolution_api", "database_user":"user@local", "database_password":"p:a@ss", "cache_mode":"local", "redis_uri":"", "save_instances":True, "save_messages":True, "save_message_updates":True, "save_contacts":True, "save_chats":True, "save_historic":True, "log_level":"ERROR,WARN", "timezone":"UTC", "cors_origins":"https://ha.example.invalid", "websocket_enabled":True, "websocket_global_events":True, "webhook_enabled":True, "webhook_url":"https://hooks.example.invalid/evolution", "webhook_events":"QRCODE_UPDATED,MESSAGES_UPSERT"}
         with tempfile.TemporaryDirectory() as tmp:

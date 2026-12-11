@@ -8,4 +8,5 @@
 - Manager/API, migrations MariaDB 11.4.10 e PostgreSQL 16 testados em CI com dados sintéticos.
 - Proxy local contorna a rejeição CORS de requisições sem `Origin`; eventos webhook e WebSocket configuráveis.
 - CI inclui varredura Trivy para CVEs críticos e formatos comuns de segredos.
+- Dependências runtime vulneráveis corrigidas por versões fixadas, incluindo Baileys `7.0.0-rc12`; dependências de desenvolvimento removidas da imagem final.
 - Ingress desabilitado até homologação.

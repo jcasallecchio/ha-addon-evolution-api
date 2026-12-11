@@ -4,11 +4,11 @@
 
 ### Current support
 
-The packaged official image is pinned to `evoapicloud/evolution-api:v2.3.8` at manifest digest `sha256:b2712c06caf333c7a7ade3bbbdd25f70c32abb74537ec75f786c24c99675deb3`. The index includes Linux amd64 and arm64; this add-on currently declares only amd64 pending HAOS tests. No upstream activation system is patched. v2.4.0+ updates are blocked pending explicit owner approval.
+The wrapper starts from the official `evoapicloud/evolution-api:v2.3.8` image pinned at manifest digest `sha256:b2712c06caf333c7a7ade3bbbdd25f70c32abb74537ec75f786c24c99675deb3`. To remediate confirmed critical dependencies without changing Evolution API source, the build upgrades Baileys to `7.0.0-rc12` and carries forward the v2.3.8 status stanza handler, pins fixed transitive npm package versions, upgrades Alpine FFmpeg to `8.1.4-r0`, and prunes development-only packages. Exact npm integrity values and overrides are recorded in [`upstream.lock`](../upstream.lock); the patched GHCR image will have its own digest at release. The index includes Linux amd64 and arm64; this add-on currently declares only amd64 pending HAOS tests. No upstream activation system is patched. v2.4.0+ updates are blocked pending explicit owner approval.
 
 The GitHub Actions integration matrix has passed on amd64 with synthetic fixtures: MariaDB 11.4.10 and PostgreSQL 16, each with upstream local cache and external Redis 7. It also verified migrations, Manager HTML, API key enforcement, `/data/instances` surviving container recreation, and graceful shutdown. These Docker results do not certify HAOS/Supervisor operation.
 
-CI also scans the built amd64 image for critical OS/library CVEs with fixes available and checks tracked text files for common secret formats. The current Trivy gate is failing on the pinned image; findings and fixed-version data are listed in [`docs/security-findings-v2.3.8.md`](../docs/security-findings-v2.3.8.md). Release remains blocked pending owner review. This bounded scanner check is not a complete security audit.
+CI scans the final amd64 image for critical OS/library CVEs with fixes available and checks tracked text files for common secret formats. An initial scan found fixed critical issues in upstream dependencies; the wrapper now applies the pinned remediation listed in [`upstream.lock`](../upstream.lock). The current patched-image scan must pass before release. The initial package findings and details are preserved in [`docs/security-findings-v2.3.8.md`](../docs/security-findings-v2.3.8.md). This bounded scanner check is not a complete security audit.
 
 ### Database
 
@@ -74,7 +74,7 @@ HAOS boot/update/restart, Ingress, WebSocket event delivery, real Cloud API acti
 
 ### Suporte atual
 
-A imagem oficial fixada é `evoapicloud/evolution-api:v2.3.8`, digest de manifesto `sha256:b2712c06caf333c7a7ade3bbbdd25f70c32abb74537ec75f786c24c99675deb3`. O índice tem Linux amd64 e arm64; o add-on declara somente amd64 até haver testes em HAOS. Nenhum mecanismo upstream de ativação é alterado. Atualizações 2.4.0+ ficam bloqueadas até autorização expressa do proprietário.
+O wrapper parte da imagem oficial `evoapicloud/evolution-api:v2.3.8`, fixada pelo digest de manifesto `sha256:b2712c06caf333c7a7ade3bbbdd25f70c32abb74537ec75f786c24c99675deb3`. Para corrigir dependências críticas confirmadas sem alterar o código-fonte Evolution API, o build atualiza Baileys para `7.0.0-rc12` e preserva o handler de status da v2.3.8, fixa versões corrigidas de dependências npm, atualiza FFmpeg Alpine para `8.1.4-r0` e remove dependências exclusivas de desenvolvimento. Integridades npm e versões estão registradas em [`upstream.lock`](../upstream.lock); a imagem GHCR empacotada terá seu próprio digest na release. O índice upstream inclui amd64 e arm64; o add-on declara somente amd64 até homologação HAOS. Nenhum mecanismo de ativação upstream é alterado. Atualizações 2.4.0+ ficam bloqueadas até autorização expressa do proprietário.
 
 A matriz CI do GitHub passou em amd64 com dados sintéticos: MariaDB 11.4.10 e PostgreSQL 16, cada um com cache local upstream e Redis 7 externo. Também verificou migrations, HTML do Manager, autenticação por API Key, persistência de `/data/instances` após recriação e encerramento gracioso. Esses resultados em Docker não comprovam operação em HAOS/Supervisor.
 

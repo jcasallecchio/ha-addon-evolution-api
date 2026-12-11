@@ -8,7 +8,40 @@
     "linux/amd64": "sha256:1ad187a09dd14c8d6ee78fa79f0ed769f9941c2b560b4263747c8e1bd8204c43",
     "linux/arm64": "sha256:b5a0b463228b47ad2ec2cd9d88a63cbb72699a490e9fd8f3af240062ca99dc1a"
   },
+  "security_overrides": {
+    "baileys": {
+      "version": "7.0.0-rc12",
+      "integrity": "sha512-kttfToIBUKJb5hn57GspFbtlGaOp8wwhij7F8JRtduIL6vIODL5ze7XnsQKT73QwgFOGdJYXAT01x6rz9NNijg==",
+      "fixes": "CVE-2026-48063; preserves upstream v2.3.8 status stanza handling"
+    },
+    "fast-xml-parser": {
+      "v4": {
+        "version": "4.5.4",
+        "integrity": "sha512-jE8ugADnYOBsu1uaoayVl1tVKAMNOXyjwvv2U6udEA2ORBhDooJDWoGxTkhd4Qn4yh59JVVt/pKXtjPwx9OguQ=="
+      },
+      "v5": {
+        "version": "5.3.5",
+        "integrity": "sha512-JeaA2Vm9ffQKp9VjvfzObuMCjUYAp5WDYhRYL5LrBPY/jUDlUtOvDfot0vKSkB9tuX885BDHjtw4fZadD95wnA=="
+      }
+    },
+    "protobufjs": {
+      "v6": {
+        "version": "6.11.6",
+        "integrity": "sha512-k8BHqgPBOtrlougZZqF2uUk5Z7bN8f0wj+3e8M3hvtSv0NBAz4VBy5f6R5Nxq/l+i7mRFTgNZb2trxqTpHNY/A=="
+      },
+      "v7": {
+        "version": "7.5.5",
+        "integrity": "sha512-3wY1AxV+VBNW8Yypfd1yQY9pXnqTAN+KwQxL8iYm3/BjKYMNg4i0owhEe26PWDOMaIrzeeF98Lqd5NGz4omiIg=="
+      }
+    },
+    "proxy-addr": {
+      "version": "2.0.8",
+      "integrity": "sha512-5nnx0yGyVUcY6t9RnWcARWtwT9F1D8O9rt08htPvnd49W1IgZtmLkhu9WfMzQj1cFxjHIO6connUNVW5k7AVyQ=="
+    },
+    "ffmpeg": "8.1.4-r0",
+    "exclude_development_dependencies": true
+  },
   "packaging_version": "0.1.0",
   "supported_ha_architectures": ["amd64"],
-  "note": "arm64 image exists upstream but is not included until Home Assistant OS homologation."
+  "note": "The wrapper starts from the pinned official v2.3.8 image and applies only the listed security dependency updates; arm64 exists upstream but is not included until Home Assistant OS homologation."
 }

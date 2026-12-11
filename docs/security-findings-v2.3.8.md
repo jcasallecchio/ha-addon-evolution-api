@@ -1,4 +1,6 @@
-# Trivy findings for Evolution API v2.3.8
+# Baseline Trivy findings for Evolution API v2.3.8
+
+This report records the scan of the unmodified pinned upstream image before packaging-layer remediations. The add-on now refreshes the affected runtime packages, removes development-only packages, and reruns Trivy against the final image. Publication remains gated on that final scan passing; no finding is silently suppressed.
 
 Scan date: 2026-12-11. Image: `evoapicloud/evolution-api@sha256:b2712c06caf333c7a7ade3bbbdd25f70c32abb74537ec75f786c24c99675deb3`, plus the Home Assistant wrapper. Scanner: Trivy, OS and library scanners, `CRITICAL`, fixed versions only.
 
@@ -16,6 +18,6 @@ The amd64 image build gate reported critical findings. The summary below preserv
 
 Trivy counted split FFmpeg subpackages separately. The CI run reported 8 critical OS package entries, 7 Node package entries, and 1 Go standard-library entry. Some Node findings cover multiple installed versions; the table groups them by CVE.
 
-The project pins upstream v2.3.8 and does not patch upstream source or dependency versions. Changing these packages can alter upstream behavior and requires review. The strict image scan therefore exits nonzero, blocks publication, and has no suppression or exception configured. No GHCR release image has been published. The owner must review the advisories, applicability, update path, and any risk acceptance before this gate can be changed.
+The remediation retains Evolution API source v2.3.8 and does not change its source or licensing/activation behavior. It updates only the listed package versions and preserves the upstream status-stanza patch when upgrading Baileys. The final wrapper image is scanned with the same critical severity gate. Any remaining critical finding keeps publication blocked. No GHCR release image has been published yet.
 
 The integration matrix (database migrations, Manager HTML, API-key enforcement, persistence marker, and graceful shutdown) passed separately. It does not override this failed security gate or certify HAOS.

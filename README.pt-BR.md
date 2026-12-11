@@ -8,7 +8,7 @@ Empacotamento comunitário não oficial da [Evolution API oficial](https://githu
 
 ## Situação
 
-MVP pré-lançamento. Apenas `amd64` está declarado. A matriz de integração passou pelos testes de Manager/API, MariaDB 11.4.10, PostgreSQL 16, Redis, migrations, recriação de `/data` e encerramento gracioso com dados sintéticos. O gate de publicação está bloqueado por findings críticos do Trivy na imagem upstream v2.3.8; ainda não há imagem GHCR nem release. Consulte o [registro de findings](docs/security-findings-v2.3.8.md). HAOS, QR no navegador, eventos WebSocket e backup/restauração completos seguem pendentes. Ingress fica desabilitado.
+MVP pré-lançamento. Apenas `amd64` está declarado. A matriz passou pelos testes de Manager/API, MariaDB 11.4.10, PostgreSQL 16, Redis, migrations, recriação de `/data` e encerramento gracioso com dados sintéticos. O wrapper agora aplica atualizações de segurança fixadas à imagem oficial v2.3.8; a publicação aguarda o novo scan Trivy da imagem corrigida. Ainda não há imagem GHCR nem release. O scan original e as correções estão no [registro de findings](docs/security-findings-v2.3.8.md). HAOS, QR no navegador, eventos WebSocket e backup/restauração completos seguem pendentes. Ingress fica desabilitado.
 
 ## Instalação
 

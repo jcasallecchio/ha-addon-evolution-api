@@ -8,7 +8,7 @@ Unofficial community packaging of the official [Evolution API](https://github.co
 
 ## Status
 
-Pre-release MVP. Only `amd64` is declared. The integration matrix passed Manager/API, MariaDB 11.4.10, PostgreSQL 16, Redis, migrations, `/data` recreation, and graceful stop with synthetic fixtures. The current release gate is blocked by Trivy critical findings in the pinned upstream v2.3.8 image; no GHCR image or release is published. See [the findings log](docs/security-findings-v2.3.8.md). HAOS behavior, browser QR flow, WebSocket event delivery, and full backup/restore remain pending. Ingress is disabled.
+Pre-release MVP. Only `amd64` is declared. The integration matrix passed Manager/API, MariaDB 11.4.10, PostgreSQL 16, Redis, migrations, `/data` recreation, and graceful stop with synthetic fixtures. The wrapper now applies pinned security dependency updates to the official v2.3.8 image; publication is waiting for the patched-image Trivy scan. No GHCR image or release is published yet. The original scan and fixes are documented in [the findings log](docs/security-findings-v2.3.8.md). HAOS behavior, browser QR flow, WebSocket event delivery, and full backup/restore remain pending. Ingress is disabled.
 
 ## Install
 
