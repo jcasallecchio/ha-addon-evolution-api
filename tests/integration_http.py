@@ -19,17 +19,17 @@ def request(path, api_key=None):
         return exc.code, exc.read(4096)
 
 
-end = time.time() + 240
+end = time.time() + 120
 while time.time() < end:
     try:
-        status, _ = request("/")
+        status, _ = request("/manager")
         if status == 200:
             break
     except Exception:
         pass
     time.sleep(3)
 else:
-    raise SystemExit("API did not become ready within four minutes")
+    raise SystemExit("Manager did not become ready within two minutes")
 
 manager_status, manager_body = request("/manager")
 assert manager_status == 200, f"Manager returned HTTP {manager_status}"
