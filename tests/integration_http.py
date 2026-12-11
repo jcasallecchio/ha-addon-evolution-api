@@ -20,16 +20,18 @@ def request(path, api_key=None):
 
 
 end = time.time() + 120
+last_probe = "no response"
 while time.time() < end:
     try:
-        status, _ = request("/")
+        status, body = request("/")
+        last_probe = f"HTTP {status}; response bytes={len(body)}"
         if status == 200:
             break
-    except Exception:
-        pass
+    except Exception as exc:
+        last_probe = type(exc).__name__
     time.sleep(3)
 else:
-    raise SystemExit("Manager did not become ready within two minutes")
+    raise SystemExit(f"API root did not become ready within two minutes ({last_probe})")
 
 manager_status, manager_body = request("/manager")
 if manager_status != 200:
