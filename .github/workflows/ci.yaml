@@ -161,7 +161,7 @@ jobs:
         run: |
           title="Quality gates need investigation"
           issue=$(gh issue list --state open --search "in:title $title" --json number --jq '.[0].number // empty')
-          body="A repository quality gate failed. Review the [latest Actions run]($RUN_URL) for details. Logs should contain only synthetic fixtures; do not paste credentials, QR codes, or personal data into public issues."
+          body="A repository quality gate failed. Review the [latest Actions run]($RUN_URL) and the [pinned v2.3.8 security findings](docs/security-findings-v2.3.8.md) for details. Logs should contain only synthetic fixtures; do not paste credentials, QR codes, or personal data into public issues."
           if [[ -n "$issue" ]]; then gh issue edit "$issue" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
   close-resolved-quality-issue:
     if: success()

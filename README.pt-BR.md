@@ -8,7 +8,7 @@ Empacotamento comunitário não oficial da [Evolution API oficial](https://githu
 
 ## Situação
 
-MVP pré-lançamento. Apenas `amd64` está declarado. A imagem upstream contém manifesto arm64, mas o add-on ainda não foi homologado em HAOS arm64. O CI passou pelos testes de Manager/API, MariaDB 11.4.10, PostgreSQL 16, Redis, migrations, recriação de `/data` e encerramento gracioso com dados sintéticos. HAOS, QR em navegador, eventos WebSocket e backup/restauração completos seguem pendentes. Ingress fica desabilitado.
+MVP pré-lançamento. Apenas `amd64` está declarado. A matriz de integração passou pelos testes de Manager/API, MariaDB 11.4.10, PostgreSQL 16, Redis, migrations, recriação de `/data` e encerramento gracioso com dados sintéticos. O gate de publicação está bloqueado por findings críticos do Trivy na imagem upstream v2.3.8; ainda não há imagem GHCR nem release. Consulte o [registro de findings](docs/security-findings-v2.3.8.md). HAOS, QR no navegador, eventos WebSocket e backup/restauração completos seguem pendentes. Ingress fica desabilitado.
 
 ## Instalação
 

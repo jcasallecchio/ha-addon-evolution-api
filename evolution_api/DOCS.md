@@ -8,7 +8,7 @@ The packaged official image is pinned to `evoapicloud/evolution-api:v2.3.8` at m
 
 The GitHub Actions integration matrix has passed on amd64 with synthetic fixtures: MariaDB 11.4.10 and PostgreSQL 16, each with upstream local cache and external Redis 7. It also verified migrations, Manager HTML, API key enforcement, `/data/instances` surviving container recreation, and graceful shutdown. These Docker results do not certify HAOS/Supervisor operation.
 
-CI also scans the built amd64 image for critical OS/library CVEs with fixes available and checks tracked text files for common secret formats. This is a bounded scanner check, not a complete security audit.
+CI also scans the built amd64 image for critical OS/library CVEs with fixes available and checks tracked text files for common secret formats. The current Trivy gate is failing on the pinned image; findings and fixed-version data are listed in [`docs/security-findings-v2.3.8.md`](../docs/security-findings-v2.3.8.md). Release remains blocked pending owner review. This bounded scanner check is not a complete security audit.
 
 ### Database
 
@@ -48,7 +48,7 @@ A imagem oficial fixada é `evoapicloud/evolution-api:v2.3.8`, digest de manifes
 
 A matriz CI do GitHub passou em amd64 com dados sintéticos: MariaDB 11.4.10 e PostgreSQL 16, cada um com cache local upstream e Redis 7 externo. Também verificou migrations, HTML do Manager, autenticação por API Key, persistência de `/data/instances` após recriação e encerramento gracioso. Esses resultados em Docker não comprovam operação em HAOS/Supervisor.
 
-O CI também verifica CVEs críticos corrigíveis em bibliotecas/sistema da imagem amd64 e formatos comuns de segredos nos arquivos versionados. Essa varredura tem escopo limitado e não substitui auditoria de segurança completa.
+O CI também verifica CVEs críticos corrigíveis em bibliotecas/sistema da imagem amd64 e formatos comuns de segredos nos arquivos versionados. O gate Trivy atual falha na imagem fixada; findings e versões corrigidas estão em [`docs/security-findings-v2.3.8.md`](../docs/security-findings-v2.3.8.md). A publicação aguarda revisão do proprietário. Essa varredura tem escopo limitado e não substitui auditoria de segurança completa.
 
 ### Banco de dados
 
