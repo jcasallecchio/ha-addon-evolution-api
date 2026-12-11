@@ -110,11 +110,16 @@ if (action === 'apply') {
   if (!source.includes("['status', handleStatus]") || !source.includes("ws.on('CB:status'")) {
     fail('The v2.3.8 status-stanza handler was lost when applying the patched Baileys version.');
   }
-  for (const packagePath of [
-    'node_modules/tsx/node_modules/@esbuild/linux-x64',
-  ]) {
-    if (fs.existsSync(path.join(appRoot, packagePath))) {
-      fail(`Development-only package remains in the runtime image: ${packagePath}.`);
+  const pending = [path.join(appRoot, 'node_modules')];
+  const developmentTools = new Set(['tsx', 'esbuild', '@esbuild']);
+  while (pending.length) {
+    const directory = pending.pop();
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      if (developmentTools.has(entry.name)) {
+        fail(`Development-only package remains in the runtime image: ${path.relative(appRoot, path.join(directory, entry.name))}.`);
+      }
+      pending.push(path.join(directory, entry.name));
     }
   }
 } else {

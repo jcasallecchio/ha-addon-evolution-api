@@ -10,6 +10,20 @@ SCRIPT = ROOT / "evolution_api/rootfs/usr/local/bin/evolution-security-dependenc
 
 
 class SecurityOverrideTests(unittest.TestCase):
+    def test_runtime_verification_requires_status_patch_and_removes_build_tools(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            handler = root / "node_modules/baileys/lib/Socket/messages-recv.js"
+            handler.parent.mkdir(parents=True)
+            handler.write_text("['status', handleStatus]; ws.on('CB:status', handler);")
+            env = os.environ | {"EVOLUTION_APP_ROOT": str(root)}
+            subprocess.run(["node", str(SCRIPT), "verify-runtime"], check=True, env=env)
+            build_tool = root / "node_modules/tsx/node_modules/@esbuild/linux-x64"
+            build_tool.mkdir(parents=True)
+            rejected = subprocess.run(["node", str(SCRIPT), "verify-runtime"], env=env, capture_output=True, text=True)
+            self.assertNotEqual(rejected.returncode, 0)
+            self.assertIn("Development-only package remains", rejected.stderr)
+
     def test_apply_and_verify_are_pinned_to_upstream_v238(self):
         expected = {
             "node_modules/baileys": ("7.0.0-rc12", "sha512-kttfToIBUKJb5hn57GspFbtlGaOp8wwhij7F8JRtduIL6vIODL5ze7XnsQKT73QwgFOGdJYXAT01x6rz9NNijg=="),
