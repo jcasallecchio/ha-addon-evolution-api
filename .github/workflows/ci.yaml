@@ -108,17 +108,24 @@ jobs:
           API_URL=http://127.0.0.1:8080 API_KEY="$API_KEY" python tests/integration_http.py
       - name: Check session directory persistence and graceful stop
         run: |
-          mkdir -p "$RUNNER_TEMP/evolution-data/instances"
-          printf 'synthetic-session-marker\n' > "$RUNNER_TEMP/evolution-data/instances/ci-marker"
+          for attempt in $(seq 1 30); do
+            if docker exec evolution-ci test -d /data/instances; then break; fi
+            sleep 1
+          done
+          docker exec evolution-ci sh -c "printf 'synthetic-session-marker\\n' > /data/instances/ci-marker"
           docker stop --time 20 evolution-ci
-          docker inspect evolution-ci --format '{{.State.Status}} {{.State.ExitCode}}'
-          test "$(cat "$RUNNER_TEMP/evolution-data/instances/ci-marker")" = synthetic-session-marker
+          test "$(docker inspect evolution-ci --format '{{.State.ExitCode}}')" = 0
           docker rm evolution-ci
           docker run -d --name evolution-ci-recreated -p 8081:8080 \
             --add-host=host.docker.internal:host-gateway \
             -v "$RUNNER_TEMP/evolution-data:/data" evolution-ha:ci
-          test -f "$RUNNER_TEMP/evolution-data/instances/ci-marker"
+          for attempt in $(seq 1 30); do
+            if docker exec evolution-ci-recreated test -f /data/instances/ci-marker; then break; fi
+            sleep 1
+          done
+          docker exec evolution-ci-recreated sh -c 'test "$(cat /data/instances/ci-marker)" = synthetic-session-marker'
           docker stop --time 20 evolution-ci-recreated
+          test "$(docker inspect evolution-ci-recreated --format '{{.State.ExitCode}}')" = 0
           docker rm evolution-ci-recreated
       - name: Show failure logs
         if: failure()
