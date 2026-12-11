@@ -1,6 +1,8 @@
 # Evolution API for Home Assistant
 
 [![CI](https://github.com/jcasallecchio/ha-addon-evolution-api/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/jcasallecchio/ha-addon-evolution-api/actions/workflows/ci.yaml)
+[![Latest release](https://img.shields.io/github/v/release/jcasallecchio/ha-addon-evolution-api?display_name=tag)](https://github.com/jcasallecchio/ha-addon-evolution-api/releases/latest)
+![Architecture: amd64 (Docker CI)](https://img.shields.io/badge/architecture-amd64%20%28Docker%20CI%29-blue)
 
 Unofficial community packaging of the official [Evolution API](https://github.com/evolution-foundation/evolution-api), including its upstream Manager. Independent from Evolution Foundation and the Home Assistant project.
 
@@ -8,7 +10,7 @@ Unofficial community packaging of the official [Evolution API](https://github.co
 
 ## Status
 
-Pre-release MVP. Only `amd64` is declared. The integration matrix passed Manager/API, MariaDB 11.4.10, PostgreSQL 16, Redis, migrations, `/data` recreation, and graceful stop with synthetic fixtures. The wrapper now applies pinned security dependency updates to the official v2.3.8 image; publication is waiting for the patched-image Trivy scan. No GHCR image or release is published yet. The original scan and fixes are documented in [the findings log](docs/security-findings-v2.3.8.md). HAOS behavior, browser QR flow, WebSocket event delivery, and full backup/restore remain pending. Ingress is disabled.
+Initial release **0.1.0** is public. The published image is `ghcr.io/jcasallecchio/ha-addon-evolution-api-amd64:0.1.0` (digest `sha256:f643250ac8bac323209183fb9bdd316d7cec7c6288bd03ad8fad45732fc7303a`). Only `amd64` is declared. CI passed the image build and critical-vulnerability scan, plus Manager/API authentication, MariaDB 11.4.10, PostgreSQL 16, Redis, migrations, `/data` recreation, and graceful stop with synthetic fixtures. These are Docker CI results, not HAOS homologation. The wrapper applies pinned security dependency updates to the official v2.3.8 image; the original scan and fixes are documented in [the findings log](docs/security-findings-v2.3.8.md). HAOS behavior, browser QR flow, WebSocket event delivery, and full backup/restore remain pending. Ingress is disabled.
 
 ## Install
 

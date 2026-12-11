@@ -1,6 +1,8 @@
 # Evolution API para Home Assistant
 
 [![CI](https://github.com/jcasallecchio/ha-addon-evolution-api/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/jcasallecchio/ha-addon-evolution-api/actions/workflows/ci.yaml)
+[![Última release](https://img.shields.io/github/v/release/jcasallecchio/ha-addon-evolution-api?display_name=tag)](https://github.com/jcasallecchio/ha-addon-evolution-api/releases/latest)
+![Arquitetura: amd64 (Docker CI)](https://img.shields.io/badge/architecture-amd64%20%28Docker%20CI%29-blue)
 
 Empacotamento comunitário não oficial da [Evolution API oficial](https://github.com/evolution-foundation/evolution-api), incluindo o Manager upstream. Projeto independente, sem vínculo com Evolution Foundation ou Home Assistant.
 
@@ -8,7 +10,7 @@ Empacotamento comunitário não oficial da [Evolution API oficial](https://githu
 
 ## Situação
 
-MVP pré-lançamento. Apenas `amd64` está declarado. A matriz passou pelos testes de Manager/API, MariaDB 11.4.10, PostgreSQL 16, Redis, migrations, recriação de `/data` e encerramento gracioso com dados sintéticos. O wrapper agora aplica atualizações de segurança fixadas à imagem oficial v2.3.8; a publicação aguarda o novo scan Trivy da imagem corrigida. Ainda não há imagem GHCR nem release. O scan original e as correções estão no [registro de findings](docs/security-findings-v2.3.8.md). HAOS, QR no navegador, eventos WebSocket e backup/restauração completos seguem pendentes. Ingress fica desabilitado.
+A versão inicial **0.1.0** está publicada. A imagem pública é `ghcr.io/jcasallecchio/ha-addon-evolution-api-amd64:0.1.0` (digest `sha256:f643250ac8bac323209183fb9bdd316d7cec7c6288bd03ad8fad45732fc7303a`). Apenas `amd64` está declarado. O CI aprovou build e scan de vulnerabilidades críticas, além dos testes de autenticação Manager/API, MariaDB 11.4.10, PostgreSQL 16, Redis, migrations, recriação de `/data` e encerramento gracioso com dados sintéticos. Esses resultados são de Docker CI, não homologação em HAOS. O wrapper aplica atualizações de segurança fixadas à imagem oficial v2.3.8; o scan original e as correções estão no [registro de findings](docs/security-findings-v2.3.8.md). HAOS, QR no navegador, eventos WebSocket e backup/restauração completos seguem pendentes. Ingress fica desabilitado.
 
 ## Instalação
 
