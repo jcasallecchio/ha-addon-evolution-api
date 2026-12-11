@@ -2,13 +2,19 @@ name: Build, publish, verify, release
 on:
   push:
     tags: ['[0-9]*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Existing package version to verify and release, or a new version to build
+        required: true
+        type: string
 permissions:
   contents: write
   packages: write
   id-token: write
   issues: write
 concurrency:
-  group: publish-${{ github.ref }}
+  group: publish-${{ inputs.version || github.ref_name }}
   cancel-in-progress: false
 jobs:
   quality:
@@ -25,48 +31,62 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Refuse to overwrite an existing version tag
+      - name: Detect an existing immutable image tag
+        id: existing
         env:
           OWNER: ${{ github.repository_owner }}
-          IMAGE_TAG: ${{ github.ref_name }}
+          IMAGE_TAG: ${{ inputs.version || github.ref_name }}
         run: |
           [[ "$IMAGE_TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           if docker manifest inspect "ghcr.io/${OWNER}/ha-addon-evolution-api-amd64:${IMAGE_TAG}" >/dev/null 2>&1; then
-            echo "Image tag already exists; immutable release tags are never overwritten." >&2
-            exit 1
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
       - id: build
+        if: steps.existing.outputs.exists != 'true'
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8
         with:
           context: evolution_api
           platforms: linux/amd64
           push: true
-          tags: ghcr.io/${{ github.repository_owner }}/ha-addon-evolution-api-amd64:${{ github.ref_name }}
+          tags: ghcr.io/${{ github.repository_owner }}/ha-addon-evolution-api-amd64:${{ inputs.version || github.ref_name }}
           provenance: true
           sbom: true
-      - name: Set GHCR package public
+      - name: Resolve published image digest
+        id: image
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh api --method PATCH /user/packages/container/ha-addon-evolution-api-amd64/visibility -f visibility=public
+          OWNER: ${{ github.repository_owner }}
+          IMAGE_TAG: ${{ inputs.version || github.ref_name }}
+          BUILT_DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          if [[ -n "$BUILT_DIGEST" ]]; then
+            digest="$BUILT_DIGEST"
+          else
+            digest=$(docker buildx imagetools inspect "ghcr.io/${OWNER}/ha-addon-evolution-api-amd64:${IMAGE_TAG}" | awk '$1 == "Digest:" {print $2; exit}')
+          fi
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
       - name: Verify public anonymous pull
         env:
           OWNER: ${{ github.repository_owner }}
-          IMAGE_TAG: ${{ github.ref_name }}
+          IMAGE_TAG: ${{ inputs.version || github.ref_name }}
         run: |
           docker logout ghcr.io
           docker pull "ghcr.io/${OWNER}/ha-addon-evolution-api-amd64:${IMAGE_TAG}"
       - name: Create release manifest with immutable version references
         env:
-          IMAGE_TAG: ${{ github.ref_name }}
-          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
-          PACKAGING_COMMIT: ${{ github.sha }}
+          IMAGE_TAG: ${{ inputs.version || github.ref_name }}
+          IMAGE_DIGEST: ${{ steps.image.outputs.digest }}
         run: |
           upstream_version=$(jq -r '.version' upstream.lock)
           upstream_digest=$(jq -r '.image_index_digest' upstream.lock)
           packaging_version=$IMAGE_TAG
-          jq -n --arg upstream_version "$upstream_version" --arg packaging_version "$packaging_version" --arg upstream_digest "$upstream_digest" --arg published_digest "$IMAGE_DIGEST" --arg packaging_commit "$PACKAGING_COMMIT" '{upstream_version:$upstream_version, packaging_version:$packaging_version, upstream_image_index_digest:$upstream_digest, published_image_digest:$published_digest, packaging_commit:$packaging_commit}' > release-manifest.json
+          git fetch --no-tags origin "refs/tags/$IMAGE_TAG:refs/tags/$IMAGE_TAG" 2>/dev/null || true
+          packaging_commit=$(git rev-list -n 1 "$IMAGE_TAG" 2>/dev/null || git rev-parse HEAD)
+          jq -n --arg upstream_version "$upstream_version" --arg packaging_version "$packaging_version" --arg upstream_digest "$upstream_digest" --arg published_digest "$IMAGE_DIGEST" --arg packaging_commit "$packaging_commit" '{upstream_version:$upstream_version, packaging_version:$packaging_version, upstream_image_index_digest:$upstream_digest, published_image_digest:$published_digest, packaging_commit:$packaging_commit}' > release-manifest.json
       - name: Publish GitHub release after image verification
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          IMAGE_TAG: ${{ github.ref_name }}
+          IMAGE_TAG: ${{ inputs.version || github.ref_name }}
         run: gh release create "$IMAGE_TAG" release-manifest.json --title "Evolution API for Home Assistant $IMAGE_TAG" --generate-notes
