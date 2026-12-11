@@ -22,7 +22,7 @@ Pre-release MVP. Only `amd64` is declared. The integration matrix passed Manager
 
 ## Configuration
 
-The database must already exist and use a dedicated, least-privilege user. For MariaDB/MySQL, select provider `mysql`; MariaDB 11.4.10 compatibility is pending upstream Prisma migration testing. PostgreSQL is the alternate provider. Use a reachable host/port from the add-on network; no database is installed or modified by this add-on.
+The database must already exist and use a dedicated, least-privilege user. For MariaDB/MySQL, select provider `mysql`; CI has applied the upstream Prisma migrations against MariaDB 11.4.10 in a container. Validation against the target Home Assistant MariaDB add-on and HAOS remains pending. PostgreSQL is the alternate provider. Use a reachable host/port from the add-on network; no database is installed or modified by this add-on.
 
 `cache_mode: local` uses the upstream in-process cache. `cache_mode: external` enables an existing Redis URI. No Redis server is bundled.
 

@@ -22,7 +22,7 @@ MVP pré-lançamento. Apenas `amd64` está declarado. A matriz de integração p
 
 ## Configuração
 
-O banco precisa existir previamente, com usuário exclusivo e privilégios mínimos. Para MariaDB/MySQL, selecione `mysql`; a compatibilidade com MariaDB 11.4.10 depende de testes das migrations Prisma e ainda não foi homologada. PostgreSQL é a alternativa. Informe host e porta acessíveis pela rede de add-ons. Nenhum banco é instalado ou alterado pelo add-on.
+O banco precisa existir previamente, com usuário exclusivo e privilégios mínimos. Para MariaDB/MySQL, selecione `mysql`; o CI aplicou as migrations Prisma upstream em um container MariaDB 11.4.10. Ainda falta validar o add-on MariaDB e o HAOS de destino. PostgreSQL é a alternativa. Informe host e porta acessíveis pela rede de add-ons. Nenhum banco é instalado ou alterado pelo add-on.
 
 `cache_mode: local` usa o cache em processo do upstream. `cache_mode: external` habilita um URI Redis existente. O add-on não inclui servidor Redis.
 
