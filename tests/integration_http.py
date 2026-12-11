@@ -22,7 +22,7 @@ def request(path, api_key=None):
 end = time.time() + 120
 while time.time() < end:
     try:
-        status, _ = request("/manager")
+        status, _ = request("/")
         if status == 200:
             break
     except Exception:
@@ -32,7 +32,9 @@ else:
     raise SystemExit("Manager did not become ready within two minutes")
 
 manager_status, manager_body = request("/manager")
-assert manager_status == 200, f"Manager returned HTTP {manager_status}"
+if manager_status != 200:
+    slash_status, _ = request("/manager/")
+    raise SystemExit(f"Manager routes returned HTTP {manager_status} (/manager) and {slash_status} (/manager/)")
 assert b"<html" in manager_body.lower() or b"<!doctype" in manager_body.lower(), "Manager response was not HTML"
 
 unauth_status, _ = request("/instance/fetchInstances")
