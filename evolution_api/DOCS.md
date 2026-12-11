@@ -57,6 +57,39 @@ If the role or database already exists, do not rerun the creation statements bli
 
 Set `database_provider` to `mysql` for MySQL/MariaDB or `postgresql` for PostgreSQL. Then set `database_host`, `database_port`, `database_name` (`evolution_api`), `database_user` (`evolution_api`), and `database_password` to the values created above. The host must be reachable from the add-on container; for the standard Home Assistant MariaDB add-on it is commonly `core-mariadb`, but confirm the actual add-on hostname in your installation. The add-on does not create or modify the external database. CI successfully applied the v2.3.8 Prisma migrations and started the API against MariaDB 11.4.10 and PostgreSQL 16 containers. Repeat validation against the target database add-on and HAOS before production use.
 
+### Add-on option glossary
+
+“Required” means the startup validator refuses to start without a non-empty value. Defaults are shown as they appear in the add-on options. Store passwords and API keys in the Supervisor options; do not put them in shared screenshots, logs, or source control.
+
+| Option | Required? / default | Purpose and how to fill it |
+| --- | --- | --- |
+| `api_key` | **Required** / empty | Secret used by the API's `apikey` authentication header. Generate a long, random value and keep it private. |
+| `server_url` | **Required** / `http://homeassistant.local:8080` | Public base URL used to open the service and for browser CORS handling. Set the exact scheme, hostname, and port used by your browser, e.g. `https://evolution.example.com` behind HTTPS proxy or `http://HOME_ASSISTANT_HOST:8080` on a trusted LAN. Use the root URL, without `/manager` or another path. |
+| `database_provider` | Default `mysql` | Choose `mysql` for MySQL/MariaDB or `postgresql` for PostgreSQL. |
+| `database_host` | **Required** / empty | Database hostname or IP, without a port or URL. Example for the standard HA MariaDB add-on: `core-mariadb`; verify the actual add-on hostname. |
+| `database_port` | Default `3306` | Database TCP port. Use `3306` for MySQL/MariaDB or normally `5432` for PostgreSQL. The PostgreSQL default must be changed. |
+| `database_name` | **Required** / `evolution_api` | Name of the database created for this add-on. |
+| `database_user` | **Required** / `evolution_api` | Dedicated database account created for this add-on; do not use the database administrator account. |
+| `database_password` | **Required** / empty | Password for `database_user`. Keep it private. |
+| `cache_mode` | Default `local` | `local` uses the upstream in-process cache and requires no Redis. Choose `external` to use an existing Redis service. |
+| `redis_uri` | Required only for external cache / empty | Redis connection URI, beginning with `redis://` or `rediss://`, e.g. `redis://REDIS_HOST:6379/0`. Only used when `cache_mode` is `external`; never expose Redis to the public internet. |
+| `cors_origins` | Optional / `http://homeassistant.local:8123` | Comma-separated browser origins allowed to call the API, including scheme and port but no path, e.g. `https://ha.example.com,http://192.168.1.10:8123`. The origin from `server_url` is added automatically. Do not use `*` for a protected deployment. |
+| `websocket_enabled` | Optional / `false` | Enables the upstream WebSocket endpoint for event consumers. |
+| `websocket_global_events` | Optional / `false` | Enables global WebSocket events rather than instance-scoped events. Only enable if clients need them. |
+| `webhook_enabled` | Optional / `false` | Enables delivery of selected upstream events to a webhook. Keep disabled unless a receiver is configured. |
+| `webhook_url` | Required only when webhooks are enabled / empty | HTTP(S) URL reachable by the add-on for webhook delivery. Prefer HTTPS and a receiver you control. |
+| `webhook_events` | Optional / `QRCODE_UPDATED,MESSAGES_UPSERT,CONNECTION_UPDATE` | Comma-separated, uppercase upstream event names. Supported values: `APPLICATION_STARTUP`, `QRCODE_UPDATED`, `MESSAGES_SET`, `MESSAGES_UPSERT`, `MESSAGES_EDITED`, `MESSAGES_UPDATE`, `MESSAGES_DELETE`, `SEND_MESSAGE`, `SEND_MESSAGE_UPDATE`, `CONTACTS_SET`, `CONTACTS_UPDATE`, `CONTACTS_UPSERT`, `PRESENCE_UPDATE`, `CHATS_SET`, `CHATS_UPDATE`, `CHATS_DELETE`, `CHATS_UPSERT`, `CONNECTION_UPDATE`, `REMOVE_INSTANCE`, `LOGOUT_INSTANCE`, `LABELS_EDIT`, `LABELS_ASSOCIATION`, `GROUPS_UPSERT`, `GROUPS_UPDATE`, `GROUP_PARTICIPANTS_UPDATE`, `CALL`, `TYPEBOT_START`, `TYPEBOT_CHANGE_STATUS`, `ERRORS`. The validator checks names even when webhooks are disabled. |
+| `save_instances` | Optional / `true` | Stores instance data in the database. Keep enabled to preserve instances. |
+| `save_messages` | Optional / `true` | Stores incoming/new message data in the database. |
+| `save_message_updates` | Optional / `true` | Stores message updates such as status changes. |
+| `save_contacts` | Optional / `true` | Stores contact data in the database. |
+| `save_chats` | Optional / `true` | Stores chat/conversation data in the database. |
+| `save_historic` | Optional / `true` | Enables storage of synchronized historic data where supported by upstream. |
+| `log_level` | Optional / `ERROR,WARN,INFO,LOG` | Comma-separated upstream log levels. The default includes errors, warnings, informational and standard log messages. Reduce verbosity if needed; avoid sharing logs that may contain personal data. |
+| `timezone` | Optional / `America/Sao_Paulo` | IANA timezone used by the service, e.g. `America/Sao_Paulo` or `UTC`. |
+
+The initial v2.3.8 package has no separate license-key option; use only the upstream activation flow if the selected official feature requires it. Do not enter an unrelated secret in another field.
+
 ### Cache and storage
 
 The default uses upstream local cache. External Redis mode needs an existing `redis://` or `rediss://` endpoint reachable from the add-on. The add-on does not run Redis. Session files in `/evolution/instances` are redirected to `/data/instances`; Supervisor backs `/data` up as add-on data.
@@ -169,6 +202,39 @@ Se o usuário ou banco já existir, não execute os comandos de criação sem ve
 #### Configuração no add-on
 
 Defina `database_provider` como `mysql` para MySQL/MariaDB ou `postgresql` para PostgreSQL. Preencha `database_host`, `database_port`, `database_name` (`evolution_api`), `database_user` (`evolution_api`) e `database_password` com os dados criados. O host precisa ser acessível pelo container do add-on; no add-on MariaDB padrão do Home Assistant, costuma ser `core-mariadb`, mas confirme o hostname real da sua instalação. O add-on não cria nem modifica o banco externo. O CI aplicou as migrations Prisma da v2.3.8 e iniciou a API em containers MariaDB 11.4.10 e PostgreSQL 16; ainda é necessário validar no add-on de banco e no HAOS de destino antes de usar em produção.
+
+### Glossário dos campos do add-on
+
+“Obrigatório” significa que o validador de inicialização impede o serviço de iniciar se o campo estiver vazio. Os valores padrão são os exibidos nas opções do add-on. Guarde senhas e chaves nas opções do Supervisor; não as inclua em capturas de tela compartilhadas, logs públicos ou no controle de versão.
+
+| Campo | Obrigatório? / padrão | Para que serve e como preencher |
+| --- | --- | --- |
+| `api_key` | **Obrigatório** / vazio | Segredo usado no cabeçalho de autenticação `apikey` da API. Gere um valor longo e aleatório e mantenha-o privado. |
+| `server_url` | **Obrigatório** / `http://homeassistant.local:8080` | URL base usada para acessar o serviço e no CORS do navegador. Informe exatamente esquema, host e porta usados no navegador, por exemplo `https://evolution.example.com` atrás de proxy HTTPS ou `http://HOST_DO_HOME_ASSISTANT:8080` na rede local confiável. Use a raiz da URL, sem `/manager` ou outro caminho. |
+| `database_provider` | Opcional / padrão `mysql` | Escolha `mysql` para MySQL/MariaDB ou `postgresql` para PostgreSQL. |
+| `database_host` | **Obrigatório** / vazio | Hostname ou IP do banco, sem porta nem URL. Exemplo no add-on MariaDB padrão do HA: `core-mariadb`; confirme o hostname real do seu add-on. |
+| `database_port` | Opcional / padrão `3306` | Porta TCP do banco. Use `3306` para MySQL/MariaDB ou normalmente `5432` para PostgreSQL. Para PostgreSQL, altere o valor padrão. |
+| `database_name` | **Obrigatório** / `evolution_api` | Nome do banco criado para este add-on. |
+| `database_user` | **Obrigatório** / `evolution_api` | Usuário exclusivo criado para o add-on; não use a conta administradora do banco. |
+| `database_password` | **Obrigatório** / vazio | Senha do `database_user`. Mantenha-a privada. |
+| `cache_mode` | Opcional / padrão `local` | `local` usa o cache em processo do upstream e não requer Redis. Escolha `external` para usar um Redis existente. |
+| `redis_uri` | Obrigatório somente para cache externo / vazio | URI de conexão Redis iniciada por `redis://` ou `rediss://`, por exemplo `redis://HOST_DO_REDIS:6379/0`. Só é usada quando `cache_mode` é `external`; não exponha Redis à internet. |
+| `cors_origins` | Opcional / `http://homeassistant.local:8123` | Origens de navegador autorizadas, separadas por vírgula, incluindo esquema e porta, sem caminho. Exemplo: `https://ha.example.com,http://192.168.1.10:8123`. A origem de `server_url` é adicionada automaticamente. Evite `*` em uma instalação protegida. |
+| `websocket_enabled` | Opcional / `false` | Habilita o endpoint WebSocket upstream para clientes de eventos. |
+| `websocket_global_events` | Opcional / `false` | Habilita eventos globais no WebSocket em vez de eventos restritos a instâncias. Ative apenas se seus clientes precisarem. |
+| `webhook_enabled` | Opcional / `false` | Habilita o envio de eventos upstream a um webhook. Deixe desativado até configurar um destino. |
+| `webhook_url` | Obrigatório somente com webhooks habilitados / vazio | URL HTTP(S) acessível pelo add-on para entrega dos eventos. Prefira HTTPS e um destino sob seu controle. |
+| `webhook_events` | Opcional / `QRCODE_UPDATED,MESSAGES_UPSERT,CONNECTION_UPDATE` | Nomes de eventos upstream em maiúsculas, separados por vírgulas. Valores aceitos: `APPLICATION_STARTUP`, `QRCODE_UPDATED`, `MESSAGES_SET`, `MESSAGES_UPSERT`, `MESSAGES_EDITED`, `MESSAGES_UPDATE`, `MESSAGES_DELETE`, `SEND_MESSAGE`, `SEND_MESSAGE_UPDATE`, `CONTACTS_SET`, `CONTACTS_UPDATE`, `CONTACTS_UPSERT`, `PRESENCE_UPDATE`, `CHATS_SET`, `CHATS_UPDATE`, `CHATS_DELETE`, `CHATS_UPSERT`, `CONNECTION_UPDATE`, `REMOVE_INSTANCE`, `LOGOUT_INSTANCE`, `LABELS_EDIT`, `LABELS_ASSOCIATION`, `GROUPS_UPSERT`, `GROUPS_UPDATE`, `GROUP_PARTICIPANTS_UPDATE`, `CALL`, `TYPEBOT_START`, `TYPEBOT_CHANGE_STATUS`, `ERRORS`. O validador verifica os nomes mesmo quando webhooks estão desativados. |
+| `save_instances` | Opcional / `true` | Salva dados das instâncias no banco. Mantenha ativado para preservar as instâncias. |
+| `save_messages` | Opcional / `true` | Salva no banco os dados de mensagens novas/recebidas. |
+| `save_message_updates` | Opcional / `true` | Salva atualizações de mensagens, como mudanças de status. |
+| `save_contacts` | Opcional / `true` | Salva contatos no banco. |
+| `save_chats` | Opcional / `true` | Salva conversas no banco. |
+| `save_historic` | Opcional / `true` | Permite armazenar dados históricos sincronizados quando suportado pelo upstream. |
+| `log_level` | Opcional / `ERROR,WARN,INFO,LOG` | Níveis de log upstream separados por vírgulas. O padrão inclui erros, avisos, informações e mensagens comuns. Reduza a verbosidade se necessário; logs podem conter dados pessoais. |
+| `timezone` | Opcional / `America/Sao_Paulo` | Fuso horário IANA do serviço, por exemplo `America/Sao_Paulo` ou `UTC`. |
+
+A versão inicial v2.3.8 não tem um campo separado para chave de licença; use somente o fluxo oficial de ativação se o recurso oficial escolhido exigir isso. Não coloque outro segredo em um campo diferente.
 
 ### Cache e armazenamento
 
