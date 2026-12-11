@@ -8,6 +8,8 @@ The packaged official image is pinned to `evoapicloud/evolution-api:v2.3.8` at m
 
 The GitHub Actions integration matrix has passed on amd64 with synthetic fixtures: MariaDB 11.4.10 and PostgreSQL 16, each with upstream local cache and external Redis 7. It also verified migrations, Manager HTML, API key enforcement, `/data/instances` surviving container recreation, and graceful shutdown. These Docker results do not certify HAOS/Supervisor operation.
 
+CI also scans the built amd64 image for critical OS/library CVEs with fixes available and checks tracked text files for common secret formats. This is a bounded scanner check, not a complete security audit.
+
 ### Database
 
 Use a pre-created `evolution_api` database and dedicated user with schema/table migration privileges. Configure `mysql` for MySQL/MariaDB and `postgresql` for PostgreSQL. The add-on does not provision database users or databases. CI successfully applied the v2.3.8 Prisma migrations and started the API against the pinned MariaDB 11.4.10 image and PostgreSQL 16 image. Repeat validation against the target MariaDB add-on and HAOS before production use. The entrypoint runs the upstream `deploy_database.sh` before starting the API.
@@ -45,6 +47,8 @@ HAOS boot/update/restart, Ingress, WebSocket event delivery, real Cloud API acti
 A imagem oficial fixada é `evoapicloud/evolution-api:v2.3.8`, digest de manifesto `sha256:b2712c06caf333c7a7ade3bbbdd25f70c32abb74537ec75f786c24c99675deb3`. O índice tem Linux amd64 e arm64; o add-on declara somente amd64 até haver testes em HAOS. Nenhum mecanismo upstream de ativação é alterado. Atualizações 2.4.0+ ficam bloqueadas até autorização expressa do proprietário.
 
 A matriz CI do GitHub passou em amd64 com dados sintéticos: MariaDB 11.4.10 e PostgreSQL 16, cada um com cache local upstream e Redis 7 externo. Também verificou migrations, HTML do Manager, autenticação por API Key, persistência de `/data/instances` após recriação e encerramento gracioso. Esses resultados em Docker não comprovam operação em HAOS/Supervisor.
+
+O CI também verifica CVEs críticos corrigíveis em bibliotecas/sistema da imagem amd64 e formatos comuns de segredos nos arquivos versionados. Essa varredura tem escopo limitado e não substitui auditoria de segurança completa.
 
 ### Banco de dados
 

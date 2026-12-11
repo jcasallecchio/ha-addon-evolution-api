@@ -37,8 +37,18 @@ jobs:
         with:
           context: evolution_api
           platforms: linux/amd64
+          load: true
           push: false
           tags: local/evolution-ha:ci
+      - name: Scan the built image for critical vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          image-ref: local/evolution-ha:ci
+          format: table
+          vuln-type: os,library
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
   integration:
     needs: static-and-unit
     runs-on: ubuntu-latest
