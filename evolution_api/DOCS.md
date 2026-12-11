@@ -22,13 +22,43 @@ The default uses upstream local cache. External Redis mode needs an existing `re
 
 Manager: `/manager`; API: port `8080`; API authentication uses upstream `apikey` header. A small Node.js proxy listens on port 8080 and forwards HTTP plus WebSocket upgrades to the unmodified upstream API on container-local port 8081. The v2.3.8 CORS callback rejects requests with no `Origin`, including a browser's initial Manager navigation; the proxy supplies the configured `server_url` origin only when the incoming request has no Origin. Other origins remain governed by `cors_origins`. Set `server_url` to the exact scheme, host and port used to open the Manager, and list any other browser origins that need API access. The API port is published for clients on the LAN. If exposing remotely, terminate HTTPS and require authentication or source IP restrictions in Apache/Nginx. Ensure the reverse proxy forwards HTTP/1.1 upgrade headers. Ingress remains disabled until path-prefix assets, redirects, API fetches, WebSocket events and QR flow are validated in a browser.
 
+Use the root hostname (no URL subpath), because Ingress/subpath behavior is unverified. Example Nginx server block (put the `map` in the `http` context and replace the backend and certificate paths):
+
+```nginx
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+server {
+    listen 443 ssl;
+    server_name evolution.example.invalid;
+    ssl_certificate     /etc/letsencrypt/live/evolution.example.invalid/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/evolution.example.invalid/privkey.pem;
+
+    auth_basic "Evolution API";
+    auth_basic_user_file /etc/nginx/evolution.htpasswd;
+
+    location / {
+        proxy_pass http://HOME_ASSISTANT_HOST:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+    }
+}
+```
+
+For Apache 2.4.47 or later, enable `mod_proxy`, `mod_proxy_http`, `mod_ssl`, and `mod_auth_basic`, then use a TLS virtual host with an `AuthType Basic` / `Require valid-user` rule and `ProxyPass / http://HOME_ASSISTANT_HOST:8080/ upgrade=websocket` plus matching `ProxyPassReverse`. Protect the password file and use HTTPS. Apache's `upgrade=websocket` support is documented for 2.4.47+; older versions need their WebSocket proxy module configuration. [Apache proxy documentation](https://httpd.apache.org/docs/2.4/mod/mod_proxy.html).
+
 ### Webhooks and Home Assistant
 
 Configure `websocket_enabled` and `websocket_global_events` to expose the upstream WebSocket events. Set `webhook_enabled`, a reachable HTTPS `webhook_url`, and a comma-separated `webhook_events` list using the upstream uppercase event names (for example `QRCODE_UPDATED,MESSAGES_UPSERT,CONNECTION_UPDATE`). Both are disabled by default. API use from automations should store the API key in Home Assistant secrets and send it in `apikey`.
 
 ### Backup / rollback
 
-Back up Home Assistant add-on data and the external database independently at the same maintenance point. `/data/instances` and add-on options are covered by Supervisor data backup; an external DB is not. Restore the DB and add-on data before start. A downgraded binary may not understand a newer database schema; rollback requires restoring the matching pre-upgrade database dump. End-to-end restore test is pending.
+Back up Home Assistant add-on data and the external database independently at the same maintenance point. `/data/instances` and add-on options are covered by Supervisor data backup; an external DB is not. Stop the add-on, take a Home Assistant backup, and dump the database. For MySQL/MariaDB use `mysqldump --single-transaction --routines --triggers -h DB_HOST -P DB_PORT -u BACKUP_USER -p evolution_api > evolution_api.sql`; for PostgreSQL use `pg_dump -Fc -h DB_HOST -p DB_PORT -U BACKUP_USER -d evolution_api -f evolution_api.dump`. Enter passwords at the prompt or through a protected client credential file; never put them in shell history or commit them. Restore the database and the Home Assistant add-on data backup before starting the add-on. Restore MySQL/MariaDB with `mysql -h DB_HOST -P DB_PORT -u RESTORE_USER -p evolution_api < evolution_api.sql`, or PostgreSQL with `pg_restore --clean --if-exists -h DB_HOST -p DB_PORT -U RESTORE_USER -d evolution_api evolution_api.dump` against a pre-created empty database. A downgraded binary may not understand a newer database schema; rollback requires restoring the matching pre-upgrade database dump and add-on backup as a pair. End-to-end restore test is pending.
 
 ### Privacy and license
 
@@ -62,13 +92,15 @@ O padrão usa cache local upstream. O modo Redis externo requer endpoint existen
 
 Manager: `/manager`; API: porta `8080`; autenticação upstream pelo cabeçalho `apikey`. Um proxy Node.js pequeno escuta na porta 8080 e encaminha HTTP e upgrades WebSocket para a API upstream sem modificações na porta interna 8081. O callback CORS da v2.3.8 rejeita requisições sem `Origin`, incluindo a navegação inicial do navegador ao Manager; o proxy adiciona a origem configurada em `server_url` somente quando o cabeçalho não existe. As demais origens seguem limitadas por `cors_origins`. Configure `server_url` com esquema, host e porta usados para abrir o Manager e liste outras origens que precisam acessar a API. Para acesso remoto, termine TLS e exija autenticação ou restrinja IPs no Apache/Nginx. Encaminhe upgrades HTTP/1.1. Ingress segue desabilitado até validar assets com prefixo, redirects, chamadas API, eventos WebSocket e QR em navegador.
 
+Use o hostname na raiz (sem subcaminho), pois Ingress/subcaminhos não foram homologados. O exemplo Nginx acima encaminha HTTP e WebSocket, usa TLS e autenticação básica; coloque o `map` no contexto `http`, substitua host/certificados e proteja o arquivo de senhas. No Apache 2.4.47 ou superior, habilite `mod_proxy`, `mod_proxy_http`, `mod_ssl` e `mod_auth_basic`; use VirtualHost TLS com `AuthType Basic` / `Require valid-user`, além de `ProxyPass / http://HOME_ASSISTANT_HOST:8080/ upgrade=websocket` e `ProxyPassReverse` correspondente. Proteja o arquivo de senhas e use HTTPS. O parâmetro `upgrade=websocket` está documentado para Apache 2.4.47+; versões anteriores exigem configuração do módulo proxy WebSocket. [Documentação do proxy Apache](https://httpd.apache.org/docs/2.4/mod/mod_proxy.html).
+
 ### Webhooks e automações HA
 
 Configure `websocket_enabled` e `websocket_global_events` para habilitar eventos WebSocket upstream. Defina `webhook_enabled`, uma `webhook_url` HTTPS acessível e uma lista `webhook_events` separada por vírgulas, usando nomes upstream em maiúsculas (por exemplo `QRCODE_UPDATED,MESSAGES_UPSERT,CONNECTION_UPDATE`). Ambos ficam desabilitados por padrão. Em automações, guarde a API Key nas secrets do HA e envie-a no cabeçalho `apikey`.
 
 ### Backup e rollback
 
-Faça backup dos dados do add-on e do banco externo, no mesmo ponto. `/data/instances` e opções entram no backup de dados do Supervisor; banco externo não. Restaure banco e dados do add-on antes de iniciar. Um binário antigo pode não aceitar schema novo; rollback exige restaurar o dump do banco correspondente à versão anterior. Teste integral de restauração pendente.
+Faça backup dos dados do add-on e do banco externo no mesmo ponto. Pare o add-on, faça um backup do Home Assistant e exporte o banco. Para MySQL/MariaDB: `mysqldump --single-transaction --routines --triggers -h DB_HOST -P DB_PORT -u BACKUP_USER -p evolution_api > evolution_api.sql`. Para PostgreSQL: `pg_dump -Fc -h DB_HOST -p DB_PORT -U BACKUP_USER -d evolution_api -f evolution_api.dump`. Digite senhas no prompt ou use arquivo de credenciais protegido; não as coloque no histórico do shell nem no repositório. O backup de dados do Supervisor inclui `/data/instances` e opções, mas não o banco externo. Restaure o banco e o backup de dados do add-on antes de iniciar. Para MySQL/MariaDB: `mysql -h DB_HOST -P DB_PORT -u RESTORE_USER -p evolution_api < evolution_api.sql`. Para PostgreSQL, restaure em um banco vazio previamente criado: `pg_restore --clean --if-exists -h DB_HOST -p DB_PORT -U RESTORE_USER -d evolution_api evolution_api.dump`. Um binário antigo pode não aceitar schema novo; rollback exige restaurar juntos o dump pré-atualização e o backup do add-on correspondente. Teste integral de restauração pendente.
 
 ### Privacidade e licença
 
