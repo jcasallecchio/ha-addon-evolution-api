@@ -24,7 +24,7 @@ Initial release **0.1.0** is public. The published image is `ghcr.io/jcasallecch
 
 ## Configuration
 
-The database must already exist and use a dedicated, least-privilege user. For MariaDB/MySQL, select provider `mysql`; CI has applied the upstream Prisma migrations against MariaDB 11.4.10 in a container. Validation against the target Home Assistant MariaDB add-on and HAOS remains pending. PostgreSQL is the alternate provider. Use a reachable host/port from the add-on network; no database is installed or modified by this add-on.
+The database must already exist and use a dedicated user with migration privileges. Select provider `mysql` for MySQL/MariaDB or `postgresql` for PostgreSQL. The add-on does not create databases or users; SQL setup commands for both providers and the matching add-on fields are in the [database guide](evolution_api/DOCS.md#database). CI has applied the upstream Prisma migrations against MariaDB 11.4.10 and PostgreSQL 16 containers. Validation against the target Home Assistant MariaDB add-on and HAOS remains pending. Use a host/port reachable from the add-on network.
 
 `cache_mode: local` uses the upstream in-process cache. `cache_mode: external` enables an existing Redis URI. No Redis server is bundled.
 

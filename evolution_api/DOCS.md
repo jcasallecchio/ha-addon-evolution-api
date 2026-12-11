@@ -12,7 +12,50 @@ CI scans the final amd64 image for critical OS/library CVEs with fixes available
 
 ### Database
 
-Use a pre-created `evolution_api` database and dedicated user with schema/table migration privileges. Configure `mysql` for MySQL/MariaDB and `postgresql` for PostgreSQL. The add-on does not provision database users or databases. CI successfully applied the v2.3.8 Prisma migrations and started the API against the pinned MariaDB 11.4.10 image and PostgreSQL 16 image. Repeat validation against the target MariaDB add-on and HAOS before production use. The entrypoint runs the upstream `deploy_database.sh` before starting the API.
+Create the database and a dedicated application user before starting the add-on. The add-on does not install, configure, or create database users/databases. The entrypoint runs the upstream `deploy_database.sh`, which applies the upstream migrations at startup. Use a strong password and do not commit it or paste it into public logs.
+
+#### MySQL / MariaDB
+
+Run this as a MariaDB/MySQL administrator. Replace the password placeholder with the same strong password in both statements. Avoid a single quote in the password, or escape it using the SQL engine's quoting rules.
+
+```sql
+CREATE DATABASE IF NOT EXISTS evolution_api
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+CREATE USER IF NOT EXISTS 'evolution_api'@'%'
+  IDENTIFIED BY 'REPLACE_WITH_A_STRONG_PASSWORD';
+ALTER USER 'evolution_api'@'%'
+  IDENTIFIED BY 'REPLACE_WITH_A_STRONG_PASSWORD';
+
+GRANT ALL PRIVILEGES ON evolution_api.*
+  TO 'evolution_api'@'%';
+```
+
+The grant is limited to this database and allows the upstream Prisma migrations to manage its schema. `%` permits connections from the add-on network; where the database network is fixed and its client host is known, replace `%` with that host. `FLUSH PRIVILEGES` is not required after `CREATE USER`, `ALTER USER`, or `GRANT`.
+
+#### PostgreSQL
+
+Run the first block in `psql` as a PostgreSQL administrator. `CREATE DATABASE` must be executed outside a transaction. Replace the password placeholder with a strong password.
+
+```sql
+CREATE ROLE evolution_api LOGIN PASSWORD 'REPLACE_WITH_A_STRONG_PASSWORD';
+CREATE DATABASE evolution_api OWNER evolution_api ENCODING 'UTF8';
+```
+
+Connect to the new database (`\\connect evolution_api` in `psql`), then create the schema used by the add-on's Prisma connection URL and grant ownership:
+
+```sql
+CREATE SCHEMA IF NOT EXISTS evolution_api AUTHORIZATION evolution_api;
+ALTER SCHEMA evolution_api OWNER TO evolution_api;
+GRANT ALL PRIVILEGES ON SCHEMA evolution_api TO evolution_api;
+```
+
+If the role or database already exists, do not rerun the creation statements blindly. Set the role password with `ALTER ROLE evolution_api WITH LOGIN PASSWORD 'REPLACE_WITH_A_STRONG_PASSWORD';`, make the role owner of the database (`ALTER DATABASE evolution_api OWNER TO evolution_api;`), then run the schema statements while connected to that database. For a populated database, review existing object ownership/privileges before changing them.
+
+#### Add-on settings
+
+Set `database_provider` to `mysql` for MySQL/MariaDB or `postgresql` for PostgreSQL. Then set `database_host`, `database_port`, `database_name` (`evolution_api`), `database_user` (`evolution_api`), and `database_password` to the values created above. The host must be reachable from the add-on container; for the standard Home Assistant MariaDB add-on it is commonly `core-mariadb`, but confirm the actual add-on hostname in your installation. The add-on does not create or modify the external database. CI successfully applied the v2.3.8 Prisma migrations and started the API against MariaDB 11.4.10 and PostgreSQL 16 containers. Repeat validation against the target database add-on and HAOS before production use.
 
 ### Cache and storage
 
@@ -82,7 +125,50 @@ O CI também verifica CVEs críticos corrigíveis em bibliotecas/sistema da imag
 
 ### Banco de dados
 
-Crie antes o banco `evolution_api` e um usuário exclusivo com privilégios para migrations/tabelas. Use `mysql` para MySQL/MariaDB e `postgresql` para PostgreSQL. O add-on não cria banco nem usuário. CI aplicou com sucesso as migrations Prisma da v2.3.8 e iniciou a API com a imagem MariaDB 11.4.10 e PostgreSQL 16 fixadas. Repita a verificação no add-on de banco e HAOS de destino antes de produção. O entrypoint executa o `deploy_database.sh` upstream antes de iniciar a API.
+Crie o banco e um usuário exclusivo antes de iniciar o add-on. Ele não instala nem cria usuários/bancos. Na inicialização, o entrypoint executa o `deploy_database.sh` upstream, que aplica as migrations oficiais. Use uma senha forte e não a publique em logs, issues ou no repositório.
+
+#### MySQL / MariaDB
+
+Execute como administrador do MariaDB/MySQL. Substitua o marcador pela mesma senha forte nos dois comandos. Evite apóstrofo na senha ou escape-o conforme as regras do banco.
+
+```sql
+CREATE DATABASE IF NOT EXISTS evolution_api
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+CREATE USER IF NOT EXISTS 'evolution_api'@'%'
+  IDENTIFIED BY 'SUBSTITUA_POR_UMA_SENHA_FORTE';
+ALTER USER 'evolution_api'@'%'
+  IDENTIFIED BY 'SUBSTITUA_POR_UMA_SENHA_FORTE';
+
+GRANT ALL PRIVILEGES ON evolution_api.*
+  TO 'evolution_api'@'%';
+```
+
+A permissão fica restrita a esse banco e permite que as migrations Prisma oficiais gerenciem o schema. `%` permite conexões vindas da rede dos add-ons; se a rede for fixa e o host cliente do add-on for conhecido, substitua `%` por esse host. `FLUSH PRIVILEGES` não é necessário após `CREATE USER`, `ALTER USER` ou `GRANT`.
+
+#### PostgreSQL
+
+Execute o primeiro bloco no `psql` como administrador. `CREATE DATABASE` deve ser executado fora de uma transação. Substitua o marcador por uma senha forte.
+
+```sql
+CREATE ROLE evolution_api LOGIN PASSWORD 'SUBSTITUA_POR_UMA_SENHA_FORTE';
+CREATE DATABASE evolution_api OWNER evolution_api ENCODING 'UTF8';
+```
+
+Conecte-se ao banco recém-criado (`\\connect evolution_api` no `psql`) e crie o schema utilizado pela URL Prisma do add-on, atribuindo sua propriedade ao usuário:
+
+```sql
+CREATE SCHEMA IF NOT EXISTS evolution_api AUTHORIZATION evolution_api;
+ALTER SCHEMA evolution_api OWNER TO evolution_api;
+GRANT ALL PRIVILEGES ON SCHEMA evolution_api TO evolution_api;
+```
+
+Se o usuário ou banco já existir, não execute os comandos de criação sem verificar o estado atual. Altere a senha com `ALTER ROLE evolution_api WITH LOGIN PASSWORD 'SUBSTITUA_POR_UMA_SENHA_FORTE';`, atribua o banco ao usuário (`ALTER DATABASE evolution_api OWNER TO evolution_api;`) e execute os comandos de schema conectado a esse banco. Em banco com dados existentes, revise propriedade e permissões dos objetos antes de alterá-las.
+
+#### Configuração no add-on
+
+Defina `database_provider` como `mysql` para MySQL/MariaDB ou `postgresql` para PostgreSQL. Preencha `database_host`, `database_port`, `database_name` (`evolution_api`), `database_user` (`evolution_api`) e `database_password` com os dados criados. O host precisa ser acessível pelo container do add-on; no add-on MariaDB padrão do Home Assistant, costuma ser `core-mariadb`, mas confirme o hostname real da sua instalação. O add-on não cria nem modifica o banco externo. O CI aplicou as migrations Prisma da v2.3.8 e iniciou a API em containers MariaDB 11.4.10 e PostgreSQL 16; ainda é necessário validar no add-on de banco e no HAOS de destino antes de usar em produção.
 
 ### Cache e armazenamento
 

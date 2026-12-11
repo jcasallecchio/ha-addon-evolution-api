@@ -24,7 +24,7 @@ A versão inicial **0.1.0** está publicada. A imagem pública é `ghcr.io/jcasa
 
 ## Configuração
 
-O banco precisa existir previamente, com usuário exclusivo e privilégios mínimos. Para MariaDB/MySQL, selecione `mysql`; o CI aplicou as migrations Prisma upstream em um container MariaDB 11.4.10. Ainda falta validar o add-on MariaDB e o HAOS de destino. PostgreSQL é a alternativa. Informe host e porta acessíveis pela rede de add-ons. Nenhum banco é instalado ou alterado pelo add-on.
+O banco precisa existir previamente, com usuário exclusivo e privilégios para as migrations. Para MariaDB/MySQL, selecione `mysql`; para PostgreSQL, `postgresql`. O add-on não cria o banco nem o usuário; os comandos SQL para os dois provedores e os campos de configuração estão na [documentação de banco de dados](evolution_api/DOCS.md#banco-de-dados). O CI aplicou as migrations em containers MariaDB 11.4.10 e PostgreSQL 16; ainda falta validar no add-on MariaDB e no HAOS de destino. Informe host e porta acessíveis pela rede de add-ons.
 
 `cache_mode: local` usa o cache em processo do upstream. `cache_mode: external` habilita um URI Redis existente. O add-on não inclui servidor Redis.
 
