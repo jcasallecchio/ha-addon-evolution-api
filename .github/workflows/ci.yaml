@@ -133,8 +133,23 @@ jobs:
       - name: Create or update one quality-gate issue
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
         run: |
           title="Quality gates need investigation"
           issue=$(gh issue list --state open --search "in:title $title" --json number --jq '.[0].number // empty')
           body="A repository quality gate failed. Review the failed Actions run for details. Logs should contain only synthetic fixtures; do not paste credentials, QR codes, or personal data into public issues."
           if [[ -n "$issue" ]]; then gh issue comment "$issue" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
+  close-resolved-quality-issue:
+    if: success()
+    needs: [static-and-unit, integration, build-amd64]
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Close resolved quality-gate issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          issue=$(gh issue list --state open --search "in:title Quality gates need investigation" --json number --jq '.[0].number // empty')
+          if [[ -n "$issue" ]]; then gh issue close "$issue" --comment "All quality gate jobs passed in this workflow run."; fi

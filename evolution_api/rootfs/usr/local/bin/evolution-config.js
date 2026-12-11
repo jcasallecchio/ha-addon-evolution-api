@@ -32,5 +32,5 @@ const env = {
 };
 for (const [key, value] of Object.entries(env)) process.env[key] = value;
 // Supervisor launches the service script in a separate process; persist only generated variables in a mode-0600 env file.
-const output = Object.entries(env).map(([k,v]) => `${k}=${Buffer.from(String(v), 'utf8').toString('base64')}`).join('\n') + '\n';
+const output = Object.entries(env).map(([k,v]) => `${k}:${Buffer.from(String(v), 'utf8').toString('base64')}`).join('\n') + '\n';
 fs.writeFileSync(process.env.EVOLUTION_ENV_PATH || '/data/evolution.env', output, {mode: 0o600});

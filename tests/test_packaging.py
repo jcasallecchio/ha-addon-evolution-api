@@ -25,8 +25,16 @@ class PackagingTests(unittest.TestCase):
             env = os.environ | {"EVOLUTION_ENV_PATH":str(out)}
             subprocess.run(["node", str(ROOT/"evolution_api/rootfs/usr/local/bin/evolution-config.js"), str(op)], check=True, env=env)
             generated = out.read_text()
-            self.assertIn("AUTHENTICATION_API_KEY=" + __import__("base64").b64encode(b"synthetic-test-key").decode(), generated)
-            self.assertIn("DATABASE_CONNECTION_URI=" + __import__("base64").b64encode(b"mysql://user%40local:p%3Aa%40ss@db:3306/evolution_api").decode(), generated)
+            self.assertIn("AUTHENTICATION_API_KEY:" + __import__("base64").b64encode(b"synthetic-test-key").decode(), generated)
+            self.assertIn("DATABASE_CONNECTION_URI:" + __import__("base64").b64encode(b"mysql://user%40local:p%3Aa%40ss@db:3306/evolution_api").decode(), generated)
+            decoded = {}
+            for line in generated.splitlines():
+                key, encoded = line.split(":", 1)
+                decoded[key] = __import__("base64").b64decode(encoded).decode()
+            self.assertEqual(decoded["AUTHENTICATION_API_KEY"], "synthetic-test-key")
+            self.assertEqual(decoded["DATABASE_CONNECTION_URI"], "mysql://user%40local:p%3Aa%40ss@db:3306/evolution_api")
+            start_script = (ROOT / "evolution_api/rootfs/usr/local/bin/evolution-start").read_text()
+            self.assertIn("IFS=':' read -r key encoded", start_script)
 
     def test_invalid_external_redis_is_rejected(self):
         opts = {"api_key":"key", "server_url":"http://localhost", "database_provider":"mysql", "database_host":"db", "database_port":3306, "database_name":"db", "database_user":"user", "database_password":"pass", "cache_mode":"external", "redis_uri":"not-a-uri"}

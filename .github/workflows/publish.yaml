@@ -1,7 +1,7 @@
 name: Build, publish, verify, release
 on:
   push:
-    tags: ['v*']
+    tags: ['[0-9]*']
 permissions:
   contents: write
   packages: write
@@ -41,6 +41,7 @@ jobs:
           OWNER: ${{ github.repository_owner }}
           IMAGE_TAG: ${{ github.ref_name }}
         run: |
+          [[ "$IMAGE_TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           if docker manifest inspect "ghcr.io/${OWNER}/ha-addon-evolution-api-amd64:${IMAGE_TAG}" >/dev/null 2>&1; then
             echo "Image tag already exists; immutable release tags are never overwritten." >&2
             exit 1
@@ -73,7 +74,7 @@ jobs:
         run: |
           upstream_version=$(jq -r '.version' upstream.lock)
           upstream_digest=$(jq -r '.image_index_digest' upstream.lock)
-          packaging_version=${IMAGE_TAG#v}
+          packaging_version=$IMAGE_TAG
           jq -n --arg upstream_version "$upstream_version" --arg packaging_version "$packaging_version" --arg upstream_digest "$upstream_digest" --arg published_digest "$IMAGE_DIGEST" --arg packaging_commit "$PACKAGING_COMMIT" '{upstream_version:$upstream_version, packaging_version:$packaging_version, upstream_image_index_digest:$upstream_digest, published_image_digest:$published_digest, packaging_commit:$packaging_commit}' > release-manifest.json
       - name: Publish GitHub release after image verification
         env:

@@ -9,7 +9,7 @@ if [[ -e /evolution/instances && ! -L /evolution/instances ]]; then
   rm -rf /evolution/instances
 fi
 ln -sfn /data/instances /evolution/instances
-while IFS='=' read -r key encoded; do
+while IFS=':' read -r key encoded; do
   [[ "$key" =~ ^[A-Z][A-Z0-9_]*$ ]] || { echo "[evolution] Invalid generated environment key" >&2; exit 1; }
   value="$(printf '%s' "$encoded" | base64 -d)"
   printf -v "$key" '%s' "$value"
