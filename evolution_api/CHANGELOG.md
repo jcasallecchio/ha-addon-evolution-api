@@ -1,5 +1,11 @@
 # Changelog do add-on
 
+## 0.1.1
+
+- Corrige o encaminhamento HTTP quando o cliente encerra a conexão durante uma resposta.
+- Trata cancelamentos e falhas de upstream sem encerrar o proxy e preserva o encaminhamento WebSocket.
+- Adiciona teste de regressão com 50 cancelamentos simultâneos.
+
 ## 0.1.0
 
 - Primeiro empacotamento da Evolution API upstream v2.3.8.

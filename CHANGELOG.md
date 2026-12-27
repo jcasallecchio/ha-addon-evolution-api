@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- Handle cancelled HTTP responses without crashing the internal proxy.
+- Cover concurrent cancellations, upstream failures and WebSocket upgrades in CI.
+- Evolution API remains pinned to v2.3.8.
+
 ## 0.1.0 - 2026-12-10
 
 - Initial packaging for Evolution API v2.3.8.
