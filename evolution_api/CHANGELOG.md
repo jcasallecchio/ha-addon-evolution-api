@@ -1,5 +1,12 @@
 # Changelog do add-on
 
+## 0.1.3
+
+- Distingue alterações de arquivamento decodificadas do app-state de valores inferidos em mensagens.
+- Registra somente origem e valor booleano no diagnóstico de app-state, sem identificadores.
+- Aguarda a persistência de eventos de conversa antes de processar o próximo lote.
+- Reconcilia a coleção regular_low incrementalmente durante a conexão, preservando os cursores da sessão.
+
 ## 0.1.2
 
 - Aplica o patch versionado r2 à Evolution API 2.3.8 para persistir e expor o estado de arquivamento.

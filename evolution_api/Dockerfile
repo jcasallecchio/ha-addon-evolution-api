@@ -29,7 +29,7 @@ RUN git init . \
     && git fetch --depth=1 origin 182c255ae351ff31043d7d6b872799b809338c42 \
     && git checkout --detach FETCH_HEAD \
     && test "$(git rev-parse HEAD)" = 182c255ae351ff31043d7d6b872799b809338c42
-COPY archive-patches/evolution-2.3.8-archive-r2.patch /tmp/archive.patch
+COPY archive-patches/evolution-2.3.8-archive-r3.patch /tmp/archive.patch
 COPY rootfs/usr/local/bin/evolution-security-dependencies.js /tmp/security.js
 COPY security-overrides/baileys-7.0.0-rc12.patch /tmp/baileys.patch
 RUN git apply --check /tmp/archive.patch && git apply /tmp/archive.patch \
