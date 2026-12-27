@@ -1,5 +1,5 @@
 name: Evolution API for Home Assistant
-version: 0.1.1
+version: 0.1.2
 slug: evolution_api
 description: Unofficial community packaging of Evolution API v2.3.8 and its Manager.
 image: ghcr.io/jcasallecchio/ha-addon-evolution-api-{arch}

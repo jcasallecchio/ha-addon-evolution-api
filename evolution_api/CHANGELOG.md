@@ -1,5 +1,11 @@
 # Changelog do add-on
 
+## 0.1.2
+
+- Aplica o patch versionado r2 à Evolution API 2.3.8 para persistir e expor o estado de arquivamento.
+- Migração aditiva para MySQL e PostgreSQL. Estados sem observação permanecem desconhecidos.
+
+
 ## 0.1.1
 
 - Corrige o encaminhamento HTTP quando o cliente encerra a conexão durante uma resposta.
