@@ -1,0 +1,2 @@
+evolution_api/archive-patches/*.patch text eol=lf whitespace=-blank-at-eol
+evolution_api/rootfs/usr/local/bin/* text eol=lf
