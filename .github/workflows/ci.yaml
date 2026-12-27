@@ -26,6 +26,7 @@ jobs:
       - run: bash -n evolution_api/rootfs/usr/local/bin/evolution-start
       - run: node --check evolution_api/rootfs/usr/local/bin/evolution-config.js
       - run: node --check evolution_api/rootfs/usr/local/bin/evolution-proxy.js
+      - run: node --test tests/proxy.test.cjs
   build-amd64:
     runs-on: ubuntu-latest
     permissions:
