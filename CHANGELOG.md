@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.3
+
+- Preserve the provenance of archive observations from Baileys app-state.
+- Ignore inferred archive flags and await conversation persistence in event order.
+
+## 0.1.2
+
+- Persist and expose optional archive observations through findChats.
+
 ## 0.1.1
 
 - Handle cancelled HTTP responses without crashing the internal proxy.

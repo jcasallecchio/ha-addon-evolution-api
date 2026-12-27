@@ -12,7 +12,7 @@ class PackagingTests(unittest.TestCase):
         import yaml
         config = yaml.safe_load((ROOT / "evolution_api/config.yaml").read_text())
         lock = json.loads((ROOT / "upstream.lock").read_text())
-        self.assertEqual(config["version"], "0.1.2")
+        self.assertEqual(config["version"], "0.1.3")
         self.assertEqual(config["arch"], ["amd64"])
         self.assertEqual(lock["version"], "2.3.8")
         self.assertTrue(lock["image_index_digest"].startswith("sha256:"))
