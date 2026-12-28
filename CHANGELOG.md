@@ -1,6 +1,10 @@
 # Changelog
 
-## 0.2.2 (candidate)
+## 0.2.2
+
+- Add authenticated message pin, unpin and observed-pin queries.
+- Persist remote pin observations with expiration for MySQL and PostgreSQL.
+- Preserve the existing archive synchronization and proxy fixes.
 
 - Prefer decoded remote archive events and coalesce fallback snapshot reads.
 - Serialize full app-state snapshot decoding and avoid redundant chat writes.

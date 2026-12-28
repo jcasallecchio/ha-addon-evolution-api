@@ -45,6 +45,27 @@ export class ChatRouter extends RouterBroker {
   constructor(...guards: RequestHandler[]) {
     super();
     this.router
+      .post(this.routerPath('pinMessage'), ...guards, async (req, res) => {
+        const response = await this.dataValidate<any>({
+          request: req, schema: null, ClassRef: ArchiveChatDto,
+          execute: (instance, data) => chatController.pinMessage(instance, req.body, true),
+        });
+        return res.status(HttpStatus.CREATED).json(response);
+      })
+      .post(this.routerPath('unpinMessage'), ...guards, async (req, res) => {
+        const response = await this.dataValidate<any>({
+          request: req, schema: null, ClassRef: ArchiveChatDto,
+          execute: (instance, data) => chatController.pinMessage(instance, req.body, false),
+        });
+        return res.status(HttpStatus.CREATED).json(response);
+      })
+      .post(this.routerPath('findPinnedMessages'), ...guards, async (req, res) => {
+        const response = await this.dataValidate<any>({
+          request: req, schema: null, ClassRef: ArchiveChatDto,
+          execute: (instance, data) => chatController.findPinnedMessages(instance, req.body),
+        });
+        return res.status(HttpStatus.OK).json(response);
+      })
       .post(this.routerPath('whatsappNumbers'), ...guards, async (req, res) => {
         try {
           const response = await this.dataValidate<WhatsAppNumberDto>({
