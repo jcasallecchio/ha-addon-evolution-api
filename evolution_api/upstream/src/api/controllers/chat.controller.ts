@@ -22,6 +22,18 @@ import { Contact, Message, MessageUpdate } from '@prisma/client';
 export class ChatController {
   constructor(private readonly waMonitor: WAMonitoringService) {}
 
+  public async pinMessage({ instanceName }: InstanceDto, data: unknown, pinned: boolean) {
+    const service = this.waMonitor.waInstances[instanceName];
+    if (typeof service?.pinMessage !== 'function') throw new Error('Pinning is unavailable for this integration');
+    return await service.pinMessage(data, pinned);
+  }
+
+  public async findPinnedMessages({ instanceName }: InstanceDto, data: unknown) {
+    const service = this.waMonitor.waInstances[instanceName];
+    if (typeof service?.findPinnedMessages !== 'function') throw new Error('Pinning is unavailable for this integration');
+    return await service.findPinnedMessages(data);
+  }
+
   public async whatsappNumber({ instanceName }: InstanceDto, data: WhatsAppNumberDto) {
     return await this.waMonitor.waInstances[instanceName].whatsappNumber(data);
   }

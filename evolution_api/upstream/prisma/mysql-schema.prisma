@@ -80,6 +80,7 @@ model Instance {
   Chat                    Chat[]
   Contact                 Contact[]
   Message                 Message[]
+  PinnedMessage           PinnedMessage[]
   Webhook                 Webhook?
   Chatwoot                Chatwoot?
   Label                   Label[]
@@ -119,6 +120,23 @@ model Session {
   creds     String?  @db.Text
   createdAt DateTime @default(dbgenerated("CURRENT_TIMESTAMP")) @db.Timestamp
   Instance  Instance @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}
+
+model PinnedMessage {
+  instanceId String
+  identity String @db.VarChar(64)
+  remoteJid String @db.VarChar(100)
+  messageId String @db.VarChar(100)
+  messageKey Json
+  actor String? @db.VarChar(100)
+  pinned Boolean
+  duration Int
+  observedAt DateTime
+  expiresAt DateTime?
+  source String @db.VarChar(24)
+  Instance Instance @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+  @@id([instanceId, identity])
+  @@index([instanceId, remoteJid])
 }
 
 model Chat {

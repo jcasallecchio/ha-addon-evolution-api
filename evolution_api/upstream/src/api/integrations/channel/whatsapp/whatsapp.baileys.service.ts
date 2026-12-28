@@ -1,4 +1,14 @@
-import { archiveObservation } from '@utils/chat-archive-state';
+import { archiveObservation, appStateArchiveObservation } from '@utils/chat-archive-state';
+import { observedPin, pinDurations, pinIdentity, validPinKey } from '@utils/pinned-message-state';
+
+// Full snapshots are memory intensive. Never decode multiple snapshots at once.
+let archiveReadQueue: Promise<unknown> = Promise.resolve();
+function serializedArchiveRead<T>(read: () => Promise<T>): Promise<T> {
+  const result = archiveReadQueue.then(read, read);
+  archiveReadQueue = result.then(() => undefined, () => undefined);
+  return result;
+}
+
 import { getCollectionsDto } from '@api/dto/business.dto';
 import { OfferCallDto } from '@api/dto/call.dto';
 import {
@@ -469,30 +479,38 @@ export class BaileysStartupService extends ChannelStartupService {
       const socket = this.client as any;
       const instanceId = this.instance.id;
       let running = false;
+      let initialReadNeeded = true;
+      const pendingArchives = new Map<string, boolean>();
       let timer: ReturnType<typeof setTimeout> | undefined;
       const active = () => this.client === socket && socket.ws.isOpen;
       const reconcile = async () => {
         timer = undefined;
-        if (!active() || running || !this.configService.get<Database>('DATABASE').SAVE_DATA.CHATS) return;
+        if (!active() || !this.configService.get<Database>('DATABASE').SAVE_DATA.CHATS) return;
+        if (running) { schedule(500); return; }
         running = true;
         try {
           const started = new Date();
-          const states: Map<string, boolean> = await socket.readRemoteArchives();
+          const states: Map<string, boolean> = await serializedArchiveRead(() => socket.readRemoteArchives());
+          initialReadNeeded = false;
           const updates = [];
           // A restored installation can contain messages without Chat rows.
           // Persist independently observed states for those chats as well.
           const jids = [...states.keys()];
-          const existing = new Set<string>();
+          const existing = new Map<string, { archived: boolean | null; archiveSource: string | null }>();
           for (let i = 0; i < jids.length; i += 500) {
             const rows = await this.prismaRepository.chat.findMany({
               where: { instanceId, remoteJid: { in: jids.slice(i, i + 500) } },
-              select: { remoteJid: true },
+              select: { remoteJid: true, archived: true, archiveSource: true },
             });
-            for (const row of rows) existing.add(row.remoteJid);
+            for (const row of rows) existing.set(row.remoteJid, row);
           }
           const missing = [];
           for (const [remoteJid, archived] of states) {
             if (!active()) return;
+            const requested = pendingArchives.get(remoteJid) === archived;
+            if (requested) pendingArchives.delete(remoteJid);
+            const previous = existing.get(remoteJid);
+            if (!requested && previous?.archived === archived && previous.archiveSource === 'app-state') continue;
             const where = { instanceId, remoteJid };
             const data = { archived, archiveObservedAt: started, archiveSource: 'app-state' };
             if (!existing.has(remoteJid)) {
@@ -519,14 +537,29 @@ export class BaileysStartupService extends ChannelStartupService {
           running = false;
         }
       };
-      const schedule = (delay: number) => {
-        if (!timer && active()) timer = setTimeout(reconcile, delay);
+      let dueAt = 0;
+      const schedule = (delay: number, onlyPending = false) => {
+        if (!active()) return;
+        const due = Date.now() + delay;
+        if (timer && dueAt <= due) return;
+        if (timer) clearTimeout(timer);
+        dueAt = due;
+        timer = setTimeout(() => {
+          if (onlyPending && !pendingArchives.size && !initialReadNeeded) { timer = undefined; return; }
+          void reconcile();
+        }, delay);
       };
       (this as any).scheduleArchiveRead = schedule;
       schedule(6000);
-      socket.ws.on('CB:notification,type:server_sync', (node: any) => {
-        if (Array.isArray(node.content) && node.content.some((item: any) => item.attrs?.name === 'regular_low')) schedule(1500);
-      });
+      // server_sync is already processed by Baileys. Only fall back to a full
+      // snapshot for commands still awaiting an independently decoded action.
+      (this as any).confirmArchiveRead = (jid: string, archived: boolean) => {
+        if (pendingArchives.get(jid) === archived) pendingArchives.delete(jid);
+      };
+      (this as any).requestArchiveRead = (jid: string, archived: boolean) => {
+        pendingArchives.set(jid, archived);
+        schedule(300, true);
+      };
       socket.ws.once('close', () => clearTimeout(timer));
       this.instance.wuid = this.client.user.id.replace(/:\d+/, '');
       try {
@@ -862,13 +895,18 @@ export class BaileysStartupService extends ChannelStartupService {
       >[],
     ) => {
       chats = chats.filter((chat) => typeof chat.id === 'string' && chat.id.length > 0);
+      for (const chat of chats) {
+        const observation = appStateArchiveObservation(chat);
+        if ('archived' in observation && typeof observation.archived === 'boolean')
+          (this as any).confirmArchiveRead?.(chat.id, observation.archived);
+      }
       const chatsRaw = chats.map((chat) => ({
         remoteJid: chat.id, instanceId: this.instanceId,
-        ...archiveObservation(chat, 'app-state'),
+        ...appStateArchiveObservation(chat),
       }));
       if (this.configService.get<Database>('DATABASE').SAVE_DATA.CHATS) {
         for (const chat of chats) {
-          const state = archiveObservation(chat, 'app-state');
+          const state = appStateArchiveObservation(chat);
           if ('archived' in state) {
             await this.prismaRepository.chat.createMany({
               data: [{ remoteJid: chat.id, instanceId: this.instanceId, ...state }], skipDuplicates: true,
@@ -1157,6 +1195,11 @@ export class BaileysStartupService extends ChannelStartupService {
 
         if (this.configService.get<Database>('DATABASE').SAVE_DATA.HISTORIC) {
           await this.prismaRepository.message.createMany({ data: messagesRaw, skipDuplicates: true });
+          for (const message of messages) {
+            if (!observedPin(message, this.client.user)) continue;
+            try { await this.observePinnedMessage(message, 'remote-history'); }
+            catch { this.logger.warn('Unable to restore historical pin observation'); }
+          }
         }
 
         if (
@@ -1189,6 +1232,13 @@ export class BaileysStartupService extends ChannelStartupService {
     ) => {
       try {
         for (const received of messages) {
+          // Baileys emits its own sends as "append". Only a separately received
+          // notify can establish remote confirmation here.
+          if (type === 'notify') {
+            try { await this.observePinnedMessage(received, 'remote-notify'); }
+            catch { this.logger.warn('Unable to persist remote pin observation'); }
+          }
+          if (received?.message?.pinInChatMessage) continue;
           if (
             received?.messageStubParameters?.some?.((param) =>
               [
@@ -3820,6 +3870,110 @@ export class BaileysStartupService extends ChannelStartupService {
     return lastMessage as unknown as LastMessage;
   }
 
+  private async samePinJid(first?: string | null, second?: string | null): Promise<boolean> {
+    if (!first || !second) return false;
+    const a = jidNormalizedUser(first), b = jidNormalizedUser(second);
+    if (a === b) return true;
+    const lid = a.endsWith('@lid') ? a : b.endsWith('@lid') ? b : null;
+    const pn = a.endsWith('@s.whatsapp.net') ? a : b.endsWith('@s.whatsapp.net') ? b : null;
+    if (!lid || !pn) return false;
+    const mapped = await this.client.signalRepository.lidMapping.getPNForLID(lid);
+    return !!mapped && jidNormalizedUser(mapped) === pn;
+  }
+
+  private async findPinOriginal(key: WAMessageKey) {
+    const filter = (field: string, value: string) => process.env.DATABASE_PROVIDER === 'mysql'
+      ? { path: '$.' + field, equals: value } : { path: [field], equals: value };
+    const candidates = await this.prismaRepository.message.findMany({
+      where: { instanceId: this.instanceId, key: filter('id', key.id) as any },
+      select: { key: true },
+      take: 10,
+    });
+    for (const candidate of candidates) {
+      const stored = candidate.key as any;
+      if (stored?.id !== key.id || Boolean(stored.fromMe) !== Boolean(key.fromMe) ||
+          !await this.samePinJid(stored.remoteJid, key.remoteJid)) continue;
+      if (!stored.fromMe && stored.remoteJid?.endsWith('@g.us') &&
+          !await this.samePinJid(stored.participant, key.participant)) continue;
+      return { key: stored };
+    }
+    return null;
+  }
+
+  private async observePinnedMessage(message: WAMessage, source: string) {
+    const observation = observedPin(message, this.client.user);
+    if (!observation) return;
+    const { key, stamp, pinned, duration, actor } = observation;
+    const original = await this.findPinOriginal(key as WAMessageKey) as any;
+    const stored = original?.key;
+    if (!stored) return;
+    const identity = pinIdentity(stored.remoteJid, stored.id);
+    const observedAt = new Date(stamp);
+    const data = {
+      remoteJid: stored.remoteJid, messageId: stored.id, messageKey: JSON.parse(JSON.stringify(stored)),
+      actor: typeof actor === 'string' ? actor.slice(0, 100) : null,
+      pinned, duration, observedAt, expiresAt: pinned ? new Date(stamp + duration * 1000) : null, source,
+    };
+    const where = { instanceId: this.instanceId, identity };
+    const changed = await this.prismaRepository.pinnedMessage.updateMany({
+      where: { ...where, observedAt: { lt: observedAt } }, data,
+    });
+    if (!changed.count) {
+      try { await this.prismaRepository.pinnedMessage.create({ data: { ...where, ...data } }); }
+      catch (error) {
+        // A duplicate or older event must never replace a newer observation.
+        if ((error as any)?.code !== 'P2002') throw error;
+        await this.prismaRepository.pinnedMessage.updateMany({
+          where: { ...where, observedAt: { lt: observedAt } }, data,
+        });
+      }
+    }
+  }
+
+  public async pinMessage(data: any, pinned: boolean) {
+    const key = data?.key;
+    if (!validPinKey(key) || (pinned && !pinDurations.includes(data?.duration))) {
+      throw new BadRequestException('Invalid message key or pin duration');
+    }
+    const original = await this.findPinOriginal(key) as any;
+    const stored = original?.key;
+    if (!stored) {
+      throw new NotFoundException('Original message not found in this instance');
+    }
+    if (!this.client?.ws?.isOpen) throw new BadRequestException('WhatsApp is disconnected');
+    // Prefer the verified LID route for a PN chat when the session has one.
+    // The stored message and the live socket can use different identities.
+    let destination = key.remoteJid;
+    if (destination.endsWith('@s.whatsapp.net')) {
+      const lid = await this.client.signalRepository.lidMapping.getLIDForPN(destination, { useUSync: false });
+      if (lid) destination = jidNormalizedUser(lid);
+    }
+    await this.client.sendMessage(destination, pinned
+      ? { pin: stored, type: proto.PinInChat.Type.PIN_FOR_ALL, time: data.duration }
+      : { pin: stored, type: proto.PinInChat.Type.UNPIN_FOR_ALL });
+    return { status: 'requested' };
+  }
+
+  public async findPinnedMessages(data: any) {
+    const jid = data?.remoteJid;
+    if (typeof jid !== 'string' || !/^(?:[0-9]+(?::[0-9]+)?@(?:s\.whatsapp\.net|lid)|[0-9]+(?:-[0-9]+)?@g\.us)$/.test(jid)) {
+      throw new BadRequestException('Invalid chat');
+    }
+    const jids = [jid];
+    if (jid.endsWith('@lid')) {
+      const pn = await this.client.signalRepository.lidMapping.getPNForLID(jid);
+      if (pn) jids.push(jidNormalizedUser(pn));
+    } else if (jid.endsWith('@s.whatsapp.net')) {
+      const lid = await this.client.signalRepository.lidMapping.getLIDForPN(jid, { useUSync: false });
+      if (lid) jids.push(jidNormalizedUser(lid));
+    }
+    return this.prismaRepository.pinnedMessage.findMany({
+      where: { instanceId: this.instanceId, remoteJid: { in: jids },
+        ...(data?.includeInactive === true ? {} : { pinned: true, expiresAt: { gt: new Date() } }) },
+      orderBy: { observedAt: 'desc' },
+    });
+  }
+
   public async archiveChat(data: ArchiveChatDto) {
     try {
       let last_message = data.lastMessage;
@@ -3846,8 +4000,7 @@ export class BaileysStartupService extends ChannelStartupService {
         },
       }, createJid(number));
 
-      const schedule = (this as any).scheduleArchiveRead;
-      schedule?.(1500);
+      (this as any).requestArchiveRead?.(createJid(number), data.archive);
       return { chatId: number, requested: data.archive, status: 'requested' };
     } catch (error) {
       throw new InternalServerErrorException({
