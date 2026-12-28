@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0
+## 0.2.1
 
 - Build Evolution 2.3.8 from pinned source with Baileys 7.3.1.
 - Persist remote archive observations and retain the proxy cancellation fix.

@@ -473,16 +473,32 @@ export class BaileysStartupService extends ChannelStartupService {
       const active = () => this.client === socket && socket.ws.isOpen;
       const reconcile = async () => {
         timer = undefined;
-        if (!active() || running) return;
+        if (!active() || running || !this.configService.get<Database>('DATABASE').SAVE_DATA.CHATS) return;
         running = true;
         try {
           const started = new Date();
           const states: Map<string, boolean> = await socket.readRemoteArchives();
           const updates = [];
+          // A restored installation can contain messages without Chat rows.
+          // Persist independently observed states for those chats as well.
+          const jids = [...states.keys()];
+          const existing = new Set<string>();
+          for (let i = 0; i < jids.length; i += 500) {
+            const rows = await this.prismaRepository.chat.findMany({
+              where: { instanceId, remoteJid: { in: jids.slice(i, i + 500) } },
+              select: { remoteJid: true },
+            });
+            for (const row of rows) existing.add(row.remoteJid);
+          }
+          const missing = [];
           for (const [remoteJid, archived] of states) {
             if (!active()) return;
             const where = { instanceId, remoteJid };
             const data = { archived, archiveObservedAt: started, archiveSource: 'app-state' };
+            if (!existing.has(remoteJid)) {
+              missing.push({ ...where, ...data });
+              continue;
+            }
             const result = await this.prismaRepository.chat.updateMany({
               where: { ...where, AND: [
                 { OR: [{ archiveObservedAt: null }, { archiveObservedAt: { lt: started } }] },
@@ -490,6 +506,11 @@ export class BaileysStartupService extends ChannelStartupService {
               ] }, data
             });
             if (result.count) updates.push({ ...where, ...data });
+          }
+          for (let i = 0; i < missing.length && active(); i += 500) {
+            const batch = missing.slice(i, i + 500);
+            await this.prismaRepository.chat.createMany({ data: batch, skipDuplicates: true });
+            updates.push(...batch);
           }
           if (updates.length) await this.sendDataWebhook(Events.CHATS_UPDATE, updates);
         } catch {
