@@ -87,7 +87,7 @@ module.exports = { createProxyServer };
 if (require.main === module) {
   const serviceOrigin = new URL(process.env.SERVER_URL).origin;
   const upstreamPort = Number(process.env.EVOLUTION_INTERNAL_PORT || 8081);
-  const api = spawn('npm', ['run', 'start:prod'], { cwd: '/evolution', env: process.env, stdio: 'inherit' });
+  const api = spawn(process.execPath, ['dist/main'], { cwd: '/evolution', env: process.env, stdio: 'inherit' });
   const server = createProxyServer({ upstreamPort, serviceOrigin });
   let stopping = false, apiExited = false, serverClosed = false;
   function finishShutdown() {

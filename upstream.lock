@@ -8,7 +8,7 @@
     "linux/amd64": "sha256:1ad187a09dd14c8d6ee78fa79f0ed769f9941c2b560b4263747c8e1bd8204c43",
     "linux/arm64": "sha256:b5a0b463228b47ad2ec2cd9d88a63cbb72699a490e9fd8f3af240062ca99dc1a"
   },
-  "packaging_version": "0.2.1",
+  "packaging_version": "0.2.2",
   "supported_ha_architectures": [
     "amd64"
   ],

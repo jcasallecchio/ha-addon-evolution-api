@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.2 (candidate)
+
+- Prefer decoded remote archive events and coalesce fallback snapshot reads.
+- Serialize full app-state snapshot decoding and avoid redundant chat writes.
+- Start the API directly to reduce process overhead.
+
+
 ## 0.2.1
 
 - Build Evolution 2.3.8 from pinned source with Baileys 7.3.1.
