@@ -3930,6 +3930,40 @@ export class BaileysStartupService extends ChannelStartupService {
     }
   }
 
+  private pinHistoryRecovery?: Promise<void>;
+
+  private async recoverStoredPinHistory() {
+    if (this.pinHistoryRecovery) return this.pinHistoryRecovery;
+    this.pinHistoryRecovery = this.scanStoredPinHistory().catch(error => {
+      this.pinHistoryRecovery = undefined;
+      throw error;
+    });
+    return this.pinHistoryRecovery;
+  }
+
+  private async scanStoredPinHistory() {
+    let cursor: string | undefined;
+    for (;;) {
+      const rows = await this.prismaRepository.message.findMany({
+        where: { instanceId: this.instanceId, messageType: 'pinInChatMessage' },
+        select: { id: true, key: true, message: true, source: true },
+        orderBy: { id: 'asc' }, take: 100,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      });
+      for (const row of rows) {
+        const key = row.key as any;
+        // Locally generated web sends can also be stored. Never promote those
+        // to remote observations. Android/iOS IDs identify phone-originated
+        // records, and incoming messages originate outside this socket.
+        if (key?.fromMe !== false && !['android', 'ios'].includes(row.source)) continue;
+        try { await this.observePinnedMessage({ key, message: row.message } as WAMessage, 'remote-history'); }
+        catch { this.logger.warn('Unable to restore stored pin observation'); }
+      }
+      if (rows.length < 100) break;
+      cursor = rows[rows.length - 1].id;
+    }
+  }
+
   public async pinMessage(data: any, pinned: boolean) {
     const key = data?.key;
     if (!validPinKey(key) || (pinned && !pinDurations.includes(data?.duration))) {
@@ -3967,6 +4001,7 @@ export class BaileysStartupService extends ChannelStartupService {
       const lid = await this.client.signalRepository.lidMapping.getLIDForPN(jid, { useUSync: false });
       if (lid) jids.push(jidNormalizedUser(lid));
     }
+    await this.recoverStoredPinHistory();
     return this.prismaRepository.pinnedMessage.findMany({
       where: { instanceId: this.instanceId, remoteJid: { in: jids },
         ...(data?.includeInactive === true ? {} : { pinned: true, expiresAt: { gt: new Date() } }) },
