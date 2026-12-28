@@ -1,5 +1,9 @@
 # Changelog do add-on
 
+## 0.1.5
+
+- Identifica falhas de decodificação sem dados pessoais e limita novas tentativas de snapshot.
+
 ## 0.1.4
 
 - Diagnóstico sanitizado da reconciliação e das respostas da coleção regular_low.
