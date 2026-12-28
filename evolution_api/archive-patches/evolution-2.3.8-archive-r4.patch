@@ -55,7 +55,7 @@ index a3f4dbe..e404908 100644
  
    @@index([instanceId])
 diff --git a/src/api/integrations/channel/whatsapp/whatsapp.baileys.service.ts b/src/api/integrations/channel/whatsapp/whatsapp.baileys.service.ts
-index 60e857f..510ac30 100644
+index 60e857f..3ebcf72 100644
 --- a/src/api/integrations/channel/whatsapp/whatsapp.baileys.service.ts
 +++ b/src/api/integrations/channel/whatsapp/whatsapp.baileys.service.ts
 @@ -1,3 +1,4 @@
@@ -63,12 +63,13 @@ index 60e857f..510ac30 100644
  import { getCollectionsDto } from '@api/dto/business.dto';
  import { OfferCallDto } from '@api/dto/call.dto';
  import {
-@@ -251,6 +252,33 @@ export class BaileysStartupService extends ChannelStartupService {
+@@ -251,6 +252,41 @@ export class BaileysStartupService extends ChannelStartupService {
    private endSession = false;
    private logBaileys = this.configService.get<Log>('LOG').BAILEYS;
    private eventProcessingQueue: Promise<void> = Promise.resolve();
 +  private archiveSyncTimer?: ReturnType<typeof setInterval>;
 +  private archiveSyncRunning = false;
++  private archiveSyncReported = false;
 +
 +  private stopArchiveSync() {
 +    if (this.archiveSyncTimer) clearInterval(this.archiveSyncTimer);
@@ -83,7 +84,14 @@ index 60e857f..510ac30 100644
 +      this.archiveSyncRunning = true;
 +      try {
 +        // Incremental app-state sync uses the existing cursor and never resets session keys.
++        const keys = this.instance.authState.state.keys;
++        const before = (await keys.get('app-state-sync-version', ['regular_low'])).regular_low?.version;
 +        await socket.resyncAppState(['regular_low'], false);
++        const after = (await keys.get('app-state-sync-version', ['regular_low'])).regular_low?.version;
++        if (!this.archiveSyncReported || before !== after) {
++          console.info('[archive-reconcile]', JSON.stringify({ status: 'returned', cursorAvailable: typeof after === 'number', advanced: before !== after }));
++          this.archiveSyncReported = true;
++        }
 +      } catch {
 +        console.info('[archive-app-state] incremental sync unavailable');
 +      } finally {
@@ -97,7 +105,7 @@ index 60e857f..510ac30 100644
  
    // Cache TTL constants (in seconds)
    private readonly MESSAGE_CACHE_TTL_SECONDS = 5 * 60; // 5 minutes - avoid duplicate message processing
-@@ -424,6 +452,7 @@ export class BaileysStartupService extends ChannelStartupService {
+@@ -424,6 +460,7 @@ export class BaileysStartupService extends ChannelStartupService {
      }
  
      if (connection === 'close') {
@@ -105,7 +113,7 @@ index 60e857f..510ac30 100644
        const statusCode = (lastDisconnect?.error as Boom)?.output?.statusCode;
        const codesToNotReconnect = [DisconnectReason.loggedOut, DisconnectReason.forbidden, 402, 406];
        const shouldReconnect = !codesToNotReconnect.includes(statusCode);
-@@ -465,6 +494,7 @@ export class BaileysStartupService extends ChannelStartupService {
+@@ -465,6 +502,7 @@ export class BaileysStartupService extends ChannelStartupService {
      }
  
      if (connection === 'open') {
@@ -113,7 +121,7 @@ index 60e857f..510ac30 100644
        this.instance.wuid = this.client.user.id.replace(/:\d+/, '');
        try {
          const profilePic = await this.profilePicture(this.instance.wuid);
-@@ -693,6 +723,7 @@ export class BaileysStartupService extends ChannelStartupService {
+@@ -693,6 +731,7 @@ export class BaileysStartupService extends ChannelStartupService {
        },
      };
  
@@ -121,7 +129,7 @@ index 60e857f..510ac30 100644
      this.endSession = false;
  
      this.client = makeWASocket(socketConfig);
-@@ -750,6 +781,8 @@ export class BaileysStartupService extends ChannelStartupService {
+@@ -750,6 +789,8 @@ export class BaileysStartupService extends ChannelStartupService {
  
    private readonly chatHandle = {
      'chats.upsert': async (chats: Chat[]) => {
@@ -130,7 +138,7 @@ index 60e857f..510ac30 100644
        const existingChatIds = await this.prismaRepository.chat.findMany({
          where: { instanceId: this.instanceId },
          select: { remoteJid: true },
-@@ -766,12 +799,15 @@ export class BaileysStartupService extends ChannelStartupService {
+@@ -766,12 +807,15 @@ export class BaileysStartupService extends ChannelStartupService {
            unreadMessages: chat.unreadCount !== undefined ? chat.unreadCount : 0,
          }));
  
@@ -150,7 +158,7 @@ index 60e857f..510ac30 100644
      },
  
      'chats.update': async (
-@@ -781,18 +817,27 @@ export class BaileysStartupService extends ChannelStartupService {
+@@ -781,18 +825,27 @@ export class BaileysStartupService extends ChannelStartupService {
          }
        >[],
      ) => {
@@ -189,7 +197,7 @@ index 60e857f..510ac30 100644
      },
  
      'chats.delete': async (chats: string[]) => {
-@@ -966,6 +1011,7 @@ export class BaileysStartupService extends ChannelStartupService {
+@@ -966,6 +1019,7 @@ export class BaileysStartupService extends ChannelStartupService {
            }
          }
  
@@ -197,7 +205,7 @@ index 60e857f..510ac30 100644
          const contactsMap = new Map();
  
          for (const contact of contacts) {
-@@ -974,7 +1020,7 @@ export class BaileysStartupService extends ChannelStartupService {
+@@ -974,7 +1028,7 @@ export class BaileysStartupService extends ChannelStartupService {
            }
          }
  
@@ -206,7 +214,7 @@ index 60e857f..510ac30 100644
          const chatsRepository = new Set(
            (await this.prismaRepository.chat.findMany({ where: { instanceId: this.instanceId } })).map(
              (chat) => chat.remoteJid,
-@@ -982,6 +1028,7 @@ export class BaileysStartupService extends ChannelStartupService {
+@@ -982,6 +1036,7 @@ export class BaileysStartupService extends ChannelStartupService {
          );
  
          for (const chat of chats) {
@@ -214,7 +222,7 @@ index 60e857f..510ac30 100644
            if (chatsRepository?.has(chat.id)) {
              continue;
            }
-@@ -989,11 +1036,26 @@ export class BaileysStartupService extends ChannelStartupService {
+@@ -989,11 +1044,26 @@ export class BaileysStartupService extends ChannelStartupService {
            chatsRaw.push({ remoteJid: chat.id, instanceId: this.instanceId, name: chat.name });
          }
  
@@ -243,7 +251,7 @@ index 60e857f..510ac30 100644
  
          const messagesRaw: any[] = [];
  
-@@ -1970,12 +2032,12 @@ export class BaileysStartupService extends ChannelStartupService {
+@@ -1970,12 +2040,12 @@ export class BaileysStartupService extends ChannelStartupService {
  
              if (events['chats.upsert']) {
                const payload = events['chats.upsert'];
