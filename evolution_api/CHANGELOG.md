@@ -1,5 +1,10 @@
 # Changelog do add-on
 
+## 0.1.4
+
+- Diagnóstico sanitizado da reconciliação e das respostas da coleção regular_low.
+
+
 ## 0.1.3
 
 - Distingue alterações de arquivamento decodificadas do app-state de valores inferidos em mensagens.
