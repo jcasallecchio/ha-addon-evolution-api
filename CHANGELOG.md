@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- Build Evolution 2.3.8 from pinned source with Baileys 7.3.1.
+- Persist remote archive observations and retain the proxy cancellation fix.
+- Test MariaDB 11.8.9 upgrades and PostgreSQL in CI.
+
 ## 0.1.1
 
 - Handle cancelled HTTP responses without crashing the internal proxy.

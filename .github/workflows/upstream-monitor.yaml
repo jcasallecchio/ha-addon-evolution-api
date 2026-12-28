@@ -39,40 +39,12 @@ jobs:
             fi
             exit 0
           fi
-          test "$(printf '%s\n' "$current" "$version" | sort -V | tail -n1)" = "$version"
-          image_tag="v$version"
-          token=$(curl -fsSL 'https://auth.docker.io/token?service=registry.docker.io&scope=repository:evoapicloud/evolution-api:pull' | jq -r .token)
-          accept='application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json'
-          manifest=$(curl -fsS -H "Authorization: Bearer $token" -H "Accept: $accept" "https://registry-1.docker.io/v2/evoapicloud/evolution-api/manifests/$image_tag")
-          platforms=$(jq -c '[.manifests[] | select(.platform.os=="linux" and (.platform.architecture=="amd64" or .platform.architecture=="arm64")) | {key:("linux/"+.platform.architecture),value:.digest}] | from_entries' <<< "$manifest")
-          jq -e 'has("linux/amd64")' <<< "$platforms" >/dev/null
-          digest=$(curl -fsSI -H "Authorization: Bearer $token" -H "Accept: $accept" "https://registry-1.docker.io/v2/evoapicloud/evolution-api/manifests/$image_tag" | awk 'BEGIN{IGNORECASE=1}/Docker-Content-Digest/{gsub("\r", "", $2); print $2}')
-          [[ "$digest" == sha256:* ]]
-          branch="automation/upstream-$version"
-          git checkout -B "$branch"
-          packaging_version=$(python - <<'PY'
-          import pathlib, re
-          text=pathlib.Path('evolution_api/config.yaml').read_text()
-          current=re.search(r'^version:\s*(\d+)\.(\d+)\.(\d+)\s*$', text, re.M)
-          if not current: raise SystemExit('Invalid add-on packaging version')
-          major,minor,patch=map(int,current.groups())
-          print(f'{major}.{minor}.{patch+1}')
-          PY
-          )
-          jq --arg v "$version" --arg p "$packaging_version" --arg tag "$image_tag" --arg digest "$digest" --argjson platforms "$platforms" --arg url "$(jq -r '.html_url' <<< "$release")" '.version=$v | .packaging_version=$p | .image=("evoapicloud/evolution-api:"+$tag) | .image_index_digest=$digest | .platforms=$platforms | .release_url=$url' upstream.lock > /tmp/lock.json
-          mv /tmp/lock.json upstream.lock
-          sed -i "s/^version: .*/version: $packaging_version/; s/v2\.3\.8/v$version/g" evolution_api/config.yaml
-          sed -i "s/^  UPSTREAM_VERSION: .*/  UPSTREAM_VERSION: $version/; s/sha256:[0-9a-f]\{64\}/$digest/g" evolution_api/build.yaml
-          sed -i "s/v2\.3\.8/v$version/g; s/sha256:[0-9a-f]\{64\}/$digest/g" evolution_api/Dockerfile
-          sed -i "s/v2\.3\.8/v$version/g" README.md README.pt-BR.md evolution_api/README.md evolution_api/DOCS.md
-          printf '\n## %s\n\nUpstream release: %s\n' "$version" "$(jq -r '.html_url' <<< "$release")" >> CHANGELOG.md
-          printf '\n## %s\n\nUpstream release: %s\nPackaging version: %s\n' "$packaging_version" "$(jq -r '.html_url' <<< "$release")" "$packaging_version" >> evolution_api/CHANGELOG.md
-          git config user.name github-actions
-          git config user.email github-actions@users.noreply.github.com
-          git add upstream.lock evolution_api/config.yaml evolution_api/build.yaml evolution_api/Dockerfile evolution_api/README.md evolution_api/DOCS.md README.md README.pt-BR.md CHANGELOG.md evolution_api/CHANGELOG.md
-          git commit -m "chore: update Evolution API to $version" || exit 0
-          git push --force-with-lease origin "$branch"
-          gh pr create --title "Update Evolution API to $version" --body "Automated upstream update. Review release changes and CI. Major/compatibility/license/activation changes require manual review; this workflow does not auto-merge." --base main --head "$branch" || true
+          # Source-based builds require rebasing the vendored source and archive changes.
+          # Never rewrite image digests or publish an unqualified source tree.
+          title="Upstream $tag requires source qualification"
+          issue=$(gh issue list --state open --search "in:title $title" --json number --jq '.[0].number // empty')
+          body="A stable upstream release is available: $(jq -r '.html_url' <<< "$release"). Rebase the pinned source, preserve the Baileys and archive changes, and run all quality gates before preparing a release."
+          if [[ -n "$issue" ]]; then gh issue edit "$issue" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
 
   report-failure:
     if: failure()
