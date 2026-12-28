@@ -13,7 +13,9 @@ RUN npx prisma generate --schema prisma/mysql-schema.prisma \
     && cp -a node_modules/.prisma/client /opt/prisma-mysql \
     && npx prisma generate --schema prisma/postgresql-schema.prisma \
     && cp -a node_modules/.prisma/client /opt/prisma-postgresql \
-    && npm run build
+    && npm run build \
+    && npm prune --omit=dev --ignore-scripts --no-audit --no-fund \
+    && find /evolution/node_modules -type d \( -name tsx -o -name esbuild -o -name @esbuild \) -prune -exec rm -rf {} +
 COPY --from=upstream /evolution/public/ /evolution/public/
 COPY rootfs/usr/local/bin/evolution-config.js rootfs/usr/local/bin/evolution-start rootfs/usr/local/bin/evolution-proxy.js /usr/local/bin/
 RUN chmod 0755 /usr/local/bin/evolution-start
