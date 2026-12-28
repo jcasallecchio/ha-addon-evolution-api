@@ -36,3 +36,42 @@ diff --git a/node_modules/baileys/lib/Socket/messages-recv.js b/node_modules/bai
      });
      ws.on('CB:ack,class:message', (node) => {
          handleBadAck(node).catch(error => onUnexpectedError(error, 'handling bad ack'));
+diff --git a/node_modules/baileys/lib/Utils/chat-utils.js b/node_modules/baileys/lib/Utils/chat-utils.js
+--- a/node_modules/baileys/lib/Utils/chat-utils.js
++++ b/node_modules/baileys/lib/Utils/chat-utils.js
+@@ -691,10 +691,13 @@
+         // }
+         const msgRange = !accountSettings?.unarchiveChats ? undefined : archiveAction?.messageRange;
+         // logger?.debug({ chat: id, syncAction }, 'message range archive')
++        if (typeof isArchived === 'boolean') console.info('[archive-app-state]', JSON.stringify({ origin: isInitialSync ? 'initial' : 'app-state', archived: isArchived }));
+         ev.emit('chats.update', [
+             {
+                 id,
+                 archived: isArchived,
++                archiveSyncOrigin: isInitialSync ? 'initial' : 'app-state',
++                archiveSyncValue: isArchived,
+                 conditional: getChatUpdateConditional(id, msgRange)
+             }
+         ]);
+diff --git a/node_modules/baileys/lib/Socket/chats.js b/node_modules/baileys/lib/Socket/chats.js
+--- a/node_modules/baileys/lib/Socket/chats.js
++++ b/node_modules/baileys/lib/Socket/chats.js
+@@ -472,6 +472,10 @@
+                 });
+                 // extract from binary node
+                 const decoded = await extractSyncdPatches(result, config?.options);
++                if (collections.includes('regular_low')) {
++                    const collection = decoded.regular_low;
++                    console.info('[archive-collection]', JSON.stringify({ returned: !!collection, patches: collection?.patches?.length || 0, snapshot: !!collection?.snapshot }));
++                }
+                 for (const key in decoded) {
+                     const name = key;
+                     const { patches, hasMorePatches, snapshot } = decoded[name];
+@@ -500,6 +504,7 @@
+                         }
+                     }
+                     catch (error) {
++                        if (name === 'regular_low') console.info('[archive-sync-error]', JSON.stringify({ missingKey: isMissingKeyError(error), category: ['Error', 'TypeError', 'RangeError', 'SyntaxError', 'Boom'].includes(error?.name) ? error.name : 'other', attempt: (attemptsMap[name] || 0) + 1 }));
+                         attemptsMap[name] = (attemptsMap[name] || 0) + 1;
+                         const logData = {
+                             name,
