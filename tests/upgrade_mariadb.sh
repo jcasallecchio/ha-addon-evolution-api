@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+trap 'status=$?; if (( status )); then docker logs evolution-upgrade 2>&1 | tail -n 100 || true; fi' EXIT
 : "${DB_CONTAINER:?}" "${RUNNER_TEMP:?}" "${API_KEY:?}"
 data="$RUNNER_TEMP/evolution-upgrade"
 mkdir -p "$data"
