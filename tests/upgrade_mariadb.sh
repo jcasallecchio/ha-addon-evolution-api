@@ -25,7 +25,7 @@ start_container ghcr.io/jcasallecchio/ha-addon-evolution-api-amd64:0.1.5
 docker exec evolution-upgrade sh -c 'mkdir -p /data/instances/fixture; echo synthetic-key-marker > /data/instances/fixture/key-marker'
 stop_container
 docker exec -i "$DB_CONTAINER" mariadb -uroot -psynthetic-root-password evolution_upgrade <<'SQL'
-INSERT INTO Instance (id,name,connectionStatus) VALUES ('fixture','fixture','close');
+INSERT INTO Instance (id,name,connectionStatus,clientName,integration) VALUES ('fixture','fixture','close','home_assistant_evolution_api','WHATSAPP-BAILEYS');
 INSERT INTO Session (id,sessionId,creds) VALUES ('fixture-session','fixture','synthetic-credential-marker');
 INSERT INTO Chat (id,instanceId,remoteJid,name,archived,archiveSource,archiveObservedAt) VALUES ('fixture-chat','fixture','fixture@s.whatsapp.net','Fixture',1,'app-state',NOW());
 INSERT INTO Contact (id,instanceId,remoteJid,pushName) VALUES ('fixture-contact','fixture','fixture@s.whatsapp.net','Fixture');
