@@ -1,0 +1,1 @@
+ALTER TABLE `Chat` ADD COLUMN `archived` BOOLEAN NULL, ADD COLUMN `archiveSource` VARCHAR(12) NULL, ADD COLUMN `archiveObservedAt` DATETIME(3) NULL;

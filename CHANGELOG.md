@@ -1,13 +1,10 @@
 # Changelog
 
-## 0.1.3
+## 0.2.0
 
-- Preserve the provenance of archive observations from Baileys app-state.
-- Ignore inferred archive flags and await conversation persistence in event order.
-
-## 0.1.2
-
-- Persist and expose optional archive observations through findChats.
+- Build Evolution 2.3.8 from pinned source with Baileys 7.3.1.
+- Persist remote archive observations and retain the proxy cancellation fix.
+- Test MariaDB 11.8.9 upgrades and PostgreSQL in CI.
 
 ## 0.1.1
 

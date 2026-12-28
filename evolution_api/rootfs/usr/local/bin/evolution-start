@@ -16,5 +16,12 @@ while IFS=':' read -r key encoded; do
   export "$key"
 done < /data/evolution.env
 cd /evolution
-. ./Docker/scripts/deploy_database.sh
+case "$DATABASE_PROVIDER" in
+  mysql|postgresql) ;;
+  *) echo "[evolution] Unsupported database provider" >&2; exit 1 ;;
+esac
+cp -a "/opt/prisma-$DATABASE_PROVIDER/." node_modules/.prisma/client/
+rm -rf /evolution/prisma/migrations
+cp -a "prisma/$DATABASE_PROVIDER-migrations" prisma/migrations
+./node_modules/.bin/prisma migrate deploy --schema "prisma/$DATABASE_PROVIDER-schema.prisma"
 exec node /usr/local/bin/evolution-proxy.js

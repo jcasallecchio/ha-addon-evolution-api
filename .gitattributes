@@ -1,3 +1,5 @@
+* text=auto
+evolution_api/rootfs/usr/local/bin/* text eol=lf
+*.sh text eol=lf
 evolution_api/security-overrides/*.patch text eol=lf whitespace=-blank-at-eol
 evolution_api/archive-patches/*.patch text eol=lf whitespace=-blank-at-eol
-evolution_api/rootfs/usr/local/bin/* text eol=lf

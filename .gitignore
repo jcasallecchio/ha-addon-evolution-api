@@ -3,3 +3,15 @@ Thumbs.db
 .env
 *.py[cod]
 __pycache__/
+research/
+backups/
+.codex-attachments/
+evolution-web-deploy-backup-*/
+
+node_modules/
+**/dist/
+*.tsbuildinfo
+*.zip
+evolution-web/
+experiments/
+testar-evolution.ps1

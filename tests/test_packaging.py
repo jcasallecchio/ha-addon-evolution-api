@@ -12,26 +12,22 @@ class PackagingTests(unittest.TestCase):
         import yaml
         config = yaml.safe_load((ROOT / "evolution_api/config.yaml").read_text())
         lock = json.loads((ROOT / "upstream.lock").read_text())
-        self.assertEqual(config["version"], "0.1.5")
+        self.assertEqual(config["version"], "0.2.0")
         self.assertEqual(config["arch"], ["amd64"])
         self.assertEqual(lock["version"], "2.3.8")
         self.assertTrue(lock["image_index_digest"].startswith("sha256:"))
         self.assertNotIn("latest", lock["image"])
 
-    def test_security_overrides_are_pinned_and_keep_status_patch(self):
+    def test_source_build_is_pinned(self):
         lock = json.loads((ROOT / "upstream.lock").read_text())
+        package = json.loads((ROOT / "evolution_api/upstream/package-lock.json").read_text())
         dockerfile = (ROOT / "evolution_api/Dockerfile").read_text()
-        dependency_script = (ROOT / "evolution_api/rootfs/usr/local/bin/evolution-security-dependencies.js").read_text()
-        self.assertEqual(lock["security_overrides"]["baileys"]["version"], "7.0.0-rc12")
-        self.assertEqual(lock["security_overrides"]["ffmpeg"], "8.1.4-r0")
-        self.assertTrue(lock["security_overrides"]["npm_install_scripts"]["strict"])
-        for version in ("4.5.4", "5.3.5", "6.11.6", "7.5.5", "2.0.8", "7.1.0"):
-            self.assertIn(version, dependency_script)
-        self.assertIn("npm prune --omit=dev", dockerfile)
-        self.assertIn("-name tsx -o -name esbuild -o -name @esbuild", dockerfile)
-        self.assertIn("--strict-allow-scripts", dockerfile)
-        self.assertIn("CB:status", (ROOT / "evolution_api/security-overrides/baileys-7.0.0-rc12.patch").read_text())
-        self.assertIn("baileys-7.0.0-rc12.patch", dockerfile)
+        self.assertEqual(lock["baileys"]["version"], "7.3.1")
+        self.assertEqual(package["packages"]["node_modules/baileys"]["version"], "7.3.1")
+        self.assertEqual(package["packages"]["node_modules/baileys"]["integrity"], lock["baileys"]["integrity"])
+        self.assertIn(lock["image_index_digest"], dockerfile)
+        self.assertIn("npm ci", dockerfile)
+        self.assertIn("install-archive.cjs", dockerfile)
 
     def test_supervisor_options_map_and_escape(self):
         opts = {"api_key":"synthetic-test-key", "server_url":"https://example.invalid", "database_provider":"mysql", "database_host":"db", "database_port":3306, "database_name":"evolution_api", "database_user":"user@local", "database_password":"p:a@ss", "cache_mode":"local", "redis_uri":"", "save_instances":True, "save_messages":True, "save_message_updates":True, "save_contacts":True, "save_chats":True, "save_historic":True, "log_level":"ERROR,WARN", "timezone":"UTC", "cors_origins":"https://ha.example.invalid", "websocket_enabled":True, "websocket_global_events":True, "webhook_enabled":True, "webhook_url":"https://hooks.example.invalid/evolution", "webhook_events":"QRCODE_UPDATED,MESSAGES_UPSERT"}

@@ -60,7 +60,7 @@ jobs:
         cache: [local, external]
     services:
       mariadb:
-        image: mariadb:11.4.10@sha256:3b4dfcc32247eb07adbebec0793afae2a8eafa6860ec523ee56af4d3dec42f7f
+        image: mariadb:11.8.9@sha256:e1d5495f445654134f226f55a41ce0da227116f6f27f283101f405c794d841fc
         env:
           MARIADB_ROOT_PASSWORD: synthetic-root-password
           MARIADB_DATABASE: evolution_api
@@ -144,6 +144,11 @@ jobs:
           docker stop --timeout 20 evolution-ci-recreated
           test "$(docker inspect evolution-ci-recreated --format '{{.State.ExitCode}}')" = 0
           docker rm evolution-ci-recreated
+      - name: Upgrade previous release with synthetic MariaDB fixtures
+        if: matrix.database == 'mysql' && matrix.cache == 'local'
+        env:
+          DB_CONTAINER: ${{ job.services.mariadb.id }}
+        run: bash tests/upgrade_mariadb.sh
       - name: Show failure logs
         if: failure()
         run: docker logs evolution-ci 2>&1 | tail -n 120 || true
