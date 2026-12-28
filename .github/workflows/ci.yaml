@@ -144,6 +144,11 @@ jobs:
           docker stop --timeout 20 evolution-ci-recreated
           test "$(docker inspect evolution-ci-recreated --format '{{.State.ExitCode}}')" = 0
           docker rm evolution-ci-recreated
+      - name: Upgrade previous release with synthetic MariaDB fixtures
+        if: matrix.database == 'mysql' && matrix.cache == 'local'
+        env:
+          DB_CONTAINER: ${{ job.services.mariadb.id }}
+        run: bash tests/upgrade_mariadb.sh
       - name: Show failure logs
         if: failure()
         run: docker logs evolution-ci 2>&1 | tail -n 120 || true
