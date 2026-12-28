@@ -1,4 +1,4 @@
-import { archiveObservation, inspectArchiveBatch } from '@utils/chat-archive-state';
+import { archiveObservation } from '@utils/chat-archive-state';
 import { getCollectionsDto } from '@api/dto/business.dto';
 import { OfferCallDto } from '@api/dto/call.dto';
 import {
@@ -796,7 +796,6 @@ export class BaileysStartupService extends ChannelStartupService {
   private readonly chatHandle = {
     'chats.upsert': async (chats: Chat[]) => {
       chats = chats.filter((chat) => typeof chat.id === 'string' && chat.id.length > 0);
-      inspectArchiveBatch('chats.upsert', chats);
       const existingChatIds = await this.prismaRepository.chat.findMany({
         where: { instanceId: this.instanceId },
         select: { remoteJid: true },
@@ -842,7 +841,6 @@ export class BaileysStartupService extends ChannelStartupService {
       >[],
     ) => {
       chats = chats.filter((chat) => typeof chat.id === 'string' && chat.id.length > 0);
-      inspectArchiveBatch('chats.update', chats);
       const chatsRaw = chats.map((chat) => ({
         remoteJid: chat.id, instanceId: this.instanceId,
         ...archiveObservation(chat, 'app-state'),
@@ -1035,7 +1033,6 @@ export class BaileysStartupService extends ChannelStartupService {
           }
         }
 
-        inspectArchiveBatch('messaging-history.set', chats);
         const contactsMap = new Map();
 
         for (const contact of contacts) {
