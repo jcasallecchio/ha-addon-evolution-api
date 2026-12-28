@@ -1,0 +1,3 @@
+* text=auto
+evolution_api/rootfs/usr/local/bin/evolution-start text eol=lf
+*.sh text eol=lf
