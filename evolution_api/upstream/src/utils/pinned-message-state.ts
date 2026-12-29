@@ -11,6 +11,14 @@ export function validPinKey(key: any): boolean {
 export function pinIdentity(jid: string, id: string): string {
   return createHash('sha256').update(jid + ':' + id).digest('hex');
 }
+export function pinTimestamp(value: any): number {
+  // Prisma JSON preserves protobuf Long values as plain {low, high, unsigned}.
+  if (value && typeof value === 'object' && Number.isInteger(value.low) && Number.isInteger(value.high)) {
+    const high = value.unsigned ? value.high >>> 0 : value.high | 0;
+    return high * 4294967296 + (value.low >>> 0);
+  }
+  return Number(value);
+}
 export function observedPin(message: any, me: any) {
   const content = normalizeMessageContent(message?.message);
   const pin = content?.pinInChatMessage;
@@ -21,7 +29,7 @@ export function observedPin(message: any, me: any) {
       (!!me.lid && areJidsSameUser(key.participant || key.remoteJid, me.lid)));
   }
   if (!validPinKey(key) || key.remoteJid !== message?.key?.remoteJid || ![1, 2].includes(pin.type)) return null;
-  const stamp = Number(pin.senderTimestampMs);
+  const stamp = pinTimestamp(pin.senderTimestampMs);
   if (!Number.isSafeInteger(stamp) || stamp <= 0 || stamp > Date.now() + 300000) return null;
   const duration = Number(content?.messageContextInfo?.messageAddOnDurationInSecs);
   if (pin.type === 1 && !pinDurations.includes(duration as any)) return null;
