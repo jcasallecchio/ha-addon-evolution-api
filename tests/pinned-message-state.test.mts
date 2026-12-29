@@ -30,3 +30,9 @@ test('normalizes incoming target direction',()=>{
   incoming.message.pinInChatMessage.key={...key,fromMe:false,participant:'999@lid'};
   assert.equal(observedPin(incoming,me)?.key.fromMe,true);
 });
+test('recovers protobuf timestamps serialized through JSON',()=>{
+  const e=event();
+  const now=Date.now();
+  e.message.pinInChatMessage.senderTimestampMs = {low:now|0,high:Math.floor(now/4294967296),unsigned:true} as any;
+  assert.equal(observedPin(e,me)?.stamp,now);
+});

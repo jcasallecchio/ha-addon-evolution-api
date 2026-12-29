@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.4
+
+- Decode protobuf Long timestamps in stored JSON when recovering pin history.
+
 ## 0.2.3
 
 - Recover validated pin observations from stored phone-originated and incoming
