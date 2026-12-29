@@ -25,8 +25,13 @@ export function observedPin(message: any, me: any) {
   if (!pin?.key || !message?.key?.remoteJid || !me?.id) return null;
   const key = { ...pin.key, remoteJid: message.key.remoteJid };
   if (!message.key.fromMe) {
-    key.fromMe = !key.fromMe && (areJidsSameUser(key.participant || key.remoteJid, me.id) ||
-      (!!me.lid && areJidsSameUser(key.participant || key.remoteJid, me.lid)));
+    if (!key.remoteJid.endsWith('@g.us')) {
+      // In a direct chat the embedded key is from the sender's perspective.
+      key.fromMe = !key.fromMe;
+    } else {
+      key.fromMe = !key.fromMe && !!key.participant && (areJidsSameUser(key.participant, me.id) ||
+        (!!me.lid && areJidsSameUser(key.participant, me.lid)));
+    }
   }
   if (!validPinKey(key) || key.remoteJid !== message?.key?.remoteJid || ![1, 2].includes(pin.type)) return null;
   const stamp = pinTimestamp(pin.senderTimestampMs);

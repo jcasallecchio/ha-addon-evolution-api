@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.5
+
+- Normalize incoming direct-chat pin targets from the sender's perspective.
+
 ## 0.2.4
 
 - Decode protobuf Long timestamps in stored JSON when recovering pin history.
