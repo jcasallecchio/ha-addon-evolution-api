@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.3
+
+- Recover validated pin observations from stored phone-originated and incoming
+  protocol messages. Exclude locally generated web sends from recovery.
+
 ## 0.2.2
 
 - Add authenticated message pin, unpin and observed-pin queries.
