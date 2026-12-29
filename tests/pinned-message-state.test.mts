@@ -36,3 +36,9 @@ test('recovers protobuf timestamps serialized through JSON',()=>{
   e.message.pinInChatMessage.senderTimestampMs = {low:now|0,high:Math.floor(now/4294967296),unsigned:true} as any;
   assert.equal(observedPin(e,me)?.stamp,now);
 });
+test('inverts the sender perspective for an incoming direct-chat pin',()=>{
+  const e=event();
+  e.key={remoteJid:'123@lid',fromMe:false};
+  e.message.pinInChatMessage.key={remoteJid:'123@lid',id:'ABC123',fromMe:false};
+  assert.equal(observedPin(e,me)?.key.fromMe,true);
+});
